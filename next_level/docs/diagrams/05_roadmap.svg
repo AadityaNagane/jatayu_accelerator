@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="420" viewBox="0 0 1300 420" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect width="1300" height="420" fill="#ffffff"/>
+<rect x="30" y="110" width="190" height="150" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="125.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P0 Measure</text>
+<text x="125.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="125.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">perf counters, golden</text>
+<text x="125.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">model, real synth</text>
+<text x="125.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">[partly done]</text>
+<rect x="242" y="110" width="190" height="150" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="337.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P1 Compute</text>
+<text x="337.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="337.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">OS array + GEMV</text>
+<text x="337.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">INT4 weights</text>
+<text x="337.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">[RTL done, verified]</text>
+<rect x="454" y="110" width="190" height="150" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.5"/>
+<text x="549.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P2 Attention</text>
+<text x="549.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="549.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">QK^T, online softmax,</text>
+<text x="549.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">PV, GQA, RoPE,</text>
+<text x="549.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">RMSNorm, SiLU</text>
+<rect x="666" y="110" width="190" height="150" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="761.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P3 Memory</text>
+<text x="761.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="761.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">AXI burst DMA,</text>
+<text x="761.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">double buffering,</text>
+<text x="761.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">INT8 KV cache</text>
+<rect x="878" y="110" width="190" height="150" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5"/>
+<text x="973.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P4 System</text>
+<text x="973.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="973.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">CVA6 + JATAYU layer</text>
+<text x="973.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">bit-exact in Verilator;</text>
+<text x="973.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">FPGA tok/s</text>
+<rect x="1090" y="110" width="190" height="150" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+<text x="1185.0" y="160.39999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P5 Silicon</text>
+<text x="1185.0" y="174.79999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="1185.0" y="189.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">LibreLane sky130,</text>
+<text x="1185.0" y="203.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">reduced config,</text>
+<text x="1185.0" y="217.99999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">shuttle</text>
+<line x1="220" y1="185.0" x2="242" y2="185.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="432" y1="185.0" x2="454" y2="185.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="644" y1="185.0" x2="666" y2="185.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="856" y1="185.0" x2="878" y2="185.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="185.0" x2="1090" y2="185.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="650.0" y="22.0" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">Roadmap</text>
+</svg>

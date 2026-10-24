@@ -1,0 +1,28 @@
+
+4. Printing statistics.
+
+=== systolic_array_os ===
+
+        +----------Local Count, excluding submodules.
+        | 
+    60479 wires
+    71226 wire bits
+      837 public wires
+    11099 public wire bits
+       13 ports
+     2263 port bits
+    63700 cells
+     1709   $_ANDNOT_
+    11442   $_AND_
+     3442   $_DFFE_PN0P_
+       65   $_DFF_PN0_
+      223   $_MUX_
+    23320   $_NAND_
+       91   $_NOR_
+       92   $_NOT_
+     1068   $_ORNOT_
+     4071   $_OR_
+     5366   $_XNOR_
+    12747   $_XOR_
+       64   $scopeinfo
+

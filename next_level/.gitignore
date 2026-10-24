@@ -1,0 +1,4 @@
+build/
+synth/*.log
+synth/abc.history
+synth/old_systolic_array_nodebug.sv

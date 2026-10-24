@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect width="1100" height="560" fill="#ffffff"/>
+<rect x="120" y="450.24" width="120" height="19.759999999999998" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+<text x="180.0" y="464.32" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<rect x="310" y="386.8" width="120" height="83.2" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="370.0" y="432.6" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<rect x="500" y="306.2" width="120" height="163.8" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="560.0" y="392.3" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<rect x="690" y="292.15999999999997" width="120" height="177.84000000000003" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="750.0" y="385.28" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<rect x="880" y="116.39999999999998" width="120" height="353.6" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="940.0" y="297.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222"></text>
+<text x="550.0" y="22.0" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">Qwen2.5-0.5B decode, tokens/s from the model (ASIC 1 GHz, LPDDR4x 17 GB/s)</text>
+<text x="180" y="440.24" font-size="13" font-weight="bold" text-anchor="middle" fill="#222222">3.8 tok/s</text>
+<text x="180" y="494.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">Current RTL</text>
+<text x="370" y="376.8" font-size="13" font-weight="bold" text-anchor="middle" fill="#222222">16 tok/s</text>
+<text x="370" y="494.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">New OS 8x8</text>
+<text x="560" y="296.2" font-size="13" font-weight="bold" text-anchor="middle" fill="#222222">31.5 tok/s</text>
+<text x="560" y="494.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">OS 16x16</text>
+<text x="750" y="282.15999999999997" font-size="13" font-weight="bold" text-anchor="middle" fill="#222222">34.2 tok/s</text>
+<text x="750" y="494.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">GEMV 64, INT8</text>
+<text x="940" y="106.39999999999998" font-size="13" font-weight="bold" text-anchor="middle" fill="#222222">68 tok/s</text>
+<text x="940" y="494.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">GEMV 64, INT4</text>
+<text x="550" y="528.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222222">Compute-bound until GEMV mode; after that DRAM sets the speed, so INT4 weights double it.</text>
+<text x="550" y="541.75" font-size="11" font-weight="normal" text-anchor="middle" fill="#222222">README claim of 4.76 us/token = 210,000 tok/s is not reachable: weights alone are 494 MB/token at INT8.</text>
+</svg>
