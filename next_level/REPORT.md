@@ -8,7 +8,7 @@ Run everything with:
 cd next_level && ./run_all.sh
 ```
 
-Expected: `7 passed, 0 failed`, plus the old-array measurement and the model tables.
+Expected: `10 passed, 0 failed`, plus the old-array measurement and the model tables.
 
 ![Old vs new array](docs/diagrams/01_old_vs_new_array.svg)
 
@@ -97,6 +97,15 @@ Per decode token at context 512: 357.8 M matmul MACs, 136.1 M for the LM head, 2
 | GEMV 256 lanes, INT4 | 16.8 | 68.0 | 204.7 |
 
 Once GEMV mode is in, more lanes buy nothing unless DRAM gets faster. That's why INT4 weights and the weight-stream DMA are the next most valuable pieces of work. On the Zynq-7020, a real board measurement should land around 8 to 17 tok/s.
+
+## 5b. Integration into the coprocessor (step 1, started)
+
+`rtl/systolic_array_compat.sv` is a drop-in `systolic_array` with the original module name, ports and handshake, built on `systolic_array_os`. `int8_mac_coprocessor.sv` and its MATMUL_CTRL FSM build against it unchanged. Where the original computed only column 0, the adapter computes the full 8x8 product W x ACT on the real array. `result_row_o` still carries C[*][0] for the existing 32-bit writeback, and all 64 results come out on a new `tile_o` port for a wider writeback later.
+
+- `tb_systolic_array_compat`: 5 random tiles through the old handshake, 320 tile outputs + 40 result_row outputs bit-exact.
+- The existing `tb_matmul_ctrl_fsm` and `tb_matmul_gelu_sandwich` (CVXIF issue/response through the full coprocessor) pass 14/14 each with the new array, the same as with the old one. Those two testbenches only check the protocol (busy, IDs, writeback strobes), not computed values, which is why the adapter has its own value test.
+
+Still to do for step 1: switch the CI file lists from `garuda/rtl/systolic_array.sv` to the three new files, widen MATMUL_CTRL DRAIN to read out all 64 results, and add a GEMV sub-op.
 
 ## 6. Where this goes next
 

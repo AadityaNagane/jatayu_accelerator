@@ -22,6 +22,19 @@ for v in INT8 INT4; do
     rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
     && ./build/vg_$v/Vtb_gemv_engine > build/verilator_gemv_$v.log; check "gemv_engine $v (Verilator)" build/verilator_gemv_$v.log
 done
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_array_compat -Mdir build/vc \
+  rtl/systolic_pe_os.sv rtl/systolic_array_os.sv rtl/systolic_array_compat.sv tb/tb_systolic_array_compat.sv > /dev/null 2>&1 \
+  && ./build/vc/Vtb_systolic_array_compat > build/verilator_compat.log; check "systolic_array compat adapter (Verilator)" build/verilator_compat.log
+G=../garuda/rtl
+for tb in tb_matmul_ctrl_fsm tb_matmul_gelu_sandwich; do
+  verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module $tb -Mdir build/integ/$tb \
+    $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
+    rtl/systolic_pe_os.sv rtl/systolic_array_os.sv rtl/systolic_array_compat.sv $G/gelu8_rom.sv \
+    $G/int8_mac_coprocessor.sv ../garuda/tb/$tb.sv > /dev/null 2>&1 \
+    && (cd .. && ./next_level/build/integ/$tb/V$tb > next_level/build/integ_$tb.log 2>&1)
+  if grep -q '\[PASS\]' build/integ_$tb.log && ! grep -q '\[FAIL\]' build/integ_$tb.log; then
+    echo "PASS  $tb on coprocessor with new array"; pass=$((pass+1)); else echo "FAIL  $tb"; fail=$((fail+1)); fi
+done
 iverilog -g2012 -o build/old.vvp ../garuda/rtl/systolic_array.sv tb/tb_old_array_cycles.sv 2>/dev/null \
   && vvp -n build/old.vvp | grep OLD_ARRAY
 python3 model/perf_model.py --md model/perf_results.md --json model/perf_results.json > /dev/null && echo "perf model -> model/perf_results.md"
