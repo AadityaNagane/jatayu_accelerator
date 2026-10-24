@@ -1,6 +1,6 @@
 # JATAYU next level: session report (2026-10-24)
 
-The 8x8 array in `garuda/rtl/systolic_array.sv` does 1.88 MACs per cycle, not 64. This branch replaces it with a real output-stationary systolic array that sustains 62.9 MAC/cycle, and adds a weight-streaming GEMV engine that runs at 63.99 MAC/cycle in INT8 or INT4. Both are verified bit-exact against a reference on two simulators. A per-token model for Qwen2.5-0.5B, built from the measured cycle counts, puts the current RTL at 3.8 tok/s and the new GEMV path at 34 to 205 tok/s depending on DRAM. All of the new work is in `next_level/` on branch `next-level`; nothing under `garuda/` was modified.
+The 8x8 array in `garuda/rtl/systolic_array.sv` does 1.88 MACs per cycle, not 64. This branch replaces it with a real output-stationary systolic array that sustains 62.9 MAC/cycle, and adds a weight-streaming GEMV engine that runs at 63.99 MAC/cycle in INT8 or INT4. Both are verified bit-exact against a reference on two simulators, and the array is also verified as 16x16 (247.2 MAC/cycle). A per-token model for Qwen2.5-0.5B, built from the measured cycle counts, puts the current RTL at 3.8 tok/s and the new GEMV path at 34 to 205 tok/s depending on DRAM. All of the new work is in `next_level/` on branch `next-level`; nothing under `garuda/` was modified.
 
 Run everything with:
 
@@ -8,7 +8,7 @@ Run everything with:
 cd next_level && ./run_all.sh
 ```
 
-Expected: `6 passed, 0 failed`, plus the old-array measurement and the model tables.
+Expected: `7 passed, 0 failed`, plus the old-array measurement and the model tables.
 
 ![Old vs new array](docs/diagrams/01_old_vs_new_array.svg)
 
@@ -45,6 +45,8 @@ Measured cycles per tile are K + 16 (the start beat plus 15 flush/drain beats):
 
 The testbench runs 29 tiles: fixed K of 1, 8, 37, 64, 128, 896 and 1000, plus 20 random K up to 300 with random input stalls up to 50%. Two tiles use only -128 and 127 to stress sign extension. Every one of the 1856 outputs matches the reference on both Icarus Verilog 13 and Verilator 5.052.
 
+The same RTL built as 16x16 (`-DSA_N=16`) passes the same 29 tiles, 7424 outputs bit-exact, at K + 32 cycles per tile: 928 cycles at K=896, which is 247.2 MAC/cycle (96.5% of 256). The 16x16 rows in the model use exactly this cycle count.
+
 Two bugs came up during bring-up, and both are worth knowing about for the rest of the codebase:
 
 1. `acc + AW'(a_i * b_i)` is wrong. The cast sizes the product at 8 bits before widening it, so every product over 127 wraps around. The PE now forms an explicit 16-bit product first.
@@ -70,12 +72,12 @@ Generating one token at a time is a matrix-vector product: one activation row ag
 
 | Design | Generic cells |
 |---|---|
-| Old `systolic_array` (debug code stripped) | OLD_CELLS |
+| Old `systolic_array` (debug code stripped) | did not finish (stopped after 18 min in ABC) |
 | New `systolic_array_os` 8x8 | 63,700 |
 | `gemv_engine` 64 lanes INT8 | 60,603 |
 | `gemv_engine` 64 lanes INT4 | 38,122 |
 
-The INT4 GEMV engine is 37% smaller than the INT8 one, because a 4x8 multiplier is about half of an 8x8. A tapeout or FPGA build can afford roughly 1.6x the lanes for the same logic.
+The old array never finished: ABC was still mapping its single-cycle tree of 64 multipliers and adders after 18 minutes, when I stopped it. Each of the new designs finished in under a minute. That cone is one long combinational path, so timing would also have been poor. The INT4 GEMV engine is 37% smaller than the INT8 one, because a 4x8 multiplier is about half of an 8x8. A tapeout or FPGA build can afford roughly 1.6x the lanes for the same logic.
 
 ## 5. Per-token model for Qwen2.5-0.5B
 

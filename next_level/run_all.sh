@@ -11,6 +11,9 @@ iverilog -g2012 -o build/sa_os.vvp rtl/systolic_pe_os.sv rtl/systolic_array_os.s
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_array_os -Mdir build/vl \
   rtl/systolic_pe_os.sv rtl/systolic_array_os.sv tb/tb_systolic_array_os.sv > build/verilator_build.log 2>&1 \
   && ./build/vl/Vtb_systolic_array_os > build/verilator_sa_os.log; check "systolic_array_os (Verilator)" build/verilator_sa_os.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -DSA_N=16 --top-module tb_systolic_array_os -Mdir build/vl16 \
+  rtl/systolic_pe_os.sv rtl/systolic_array_os.sv tb/tb_systolic_array_os.sv > /dev/null 2>&1 \
+  && ./build/vl16/Vtb_systolic_array_os > build/verilator_sa_os_16.log; check "systolic_array_os 16x16 (Verilator)" build/verilator_sa_os_16.log
 for v in INT8 INT4; do
   D=""; [ $v = INT4 ] && D="-DINT4"
   iverilog -g2012 $D -o build/gemv_$v.vvp rtl/gemv_engine.sv tb/tb_gemv_engine.sv \

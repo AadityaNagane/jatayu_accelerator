@@ -3,7 +3,10 @@
 // Reports cycles per tile and achieved MACs/cycle.
 `timescale 1ns/1ps
 module tb_systolic_array_os;
-  localparam int ROWS = 8, COLS = 8, DW = 8, AW = 32, KMAX = 1024;
+`ifndef SA_N
+  `define SA_N 8
+`endif
+  localparam int ROWS = `SA_N, COLS = `SA_N, DW = 8, AW = 32, KMAX = 1024;
 
   logic clk = 0, rst_n = 0;
   always #1 clk = ~clk;
