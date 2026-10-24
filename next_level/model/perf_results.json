@@ -1,0 +1,356 @@
+{
+ "config": {
+  "layers": 24,
+  "hidden": 896,
+  "heads": 14,
+  "kv_heads": 2,
+  "head_dim": 64,
+  "ffn": 4864,
+  "vocab": 151936,
+  "tied_embeddings": true
+ },
+ "ctx": 512,
+ "work": {
+  "gemm_macs": 357826560,
+  "lm_head_macs": 136134656,
+  "attn_macs": 22020096,
+  "weights": 493961216,
+  "kv_bytes": 3145728
+ },
+ "rows": [
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 8,
+   "compute_ms": 1749.4459733333333,
+   "dram_ms": 118.3587961904762,
+   "token_ms": 1749.4459733333333,
+   "tok_s": 0.5716095353860141,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 4,
+   "compute_ms": 1749.4459733333333,
+   "dram_ms": 59.553889523809524,
+   "token_ms": 1749.4459733333333,
+   "tok_s": 0.5716095353860141,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 417.7152,
+   "dram_ms": 118.3587961904762,
+   "token_ms": 417.7152,
+   "tok_s": 2.3939756082613224,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 417.7152,
+   "dram_ms": 59.553889523809524,
+   "token_ms": 417.7152,
+   "tok_s": 2.3939756082613224,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 211.89802666666665,
+   "dram_ms": 118.3587961904762,
+   "token_ms": 211.89802666666665,
+   "tok_s": 4.71925112154576,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 211.89802666666665,
+   "dram_ms": 59.553889523809524,
+   "token_ms": 211.89802666666665,
+   "tok_s": 4.71925112154576,
+   "bound": "compute"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 8,
+   "compute_ms": 51.45429333333333,
+   "dram_ms": 118.3587961904762,
+   "token_ms": 118.3587961904762,
+   "tok_s": 8.448886201839095,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 4,
+   "compute_ms": 51.45429333333333,
+   "dram_ms": 59.553889523809524,
+   "token_ms": 59.553889523809524,
+   "tok_s": 16.791514508892018,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 8,
+   "compute_ms": 12.863573333333333,
+   "dram_ms": 118.3587961904762,
+   "token_ms": 118.3587961904762,
+   "tok_s": 8.448886201839095,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "FPGA Zynq-7020 @150 MHz, DDR3 4.2 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 4,
+   "compute_ms": 12.863573333333333,
+   "dram_ms": 59.553889523809524,
+   "token_ms": 59.553889523809524,
+   "tok_s": 16.791514508892018,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 8,
+   "compute_ms": 262.416896,
+   "dram_ms": 29.24158494117647,
+   "token_ms": 262.416896,
+   "tok_s": 3.810730235906761,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 4,
+   "compute_ms": 262.416896,
+   "dram_ms": 14.71331388235294,
+   "token_ms": 262.416896,
+   "tok_s": 3.810730235906761,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 62.65727999999999,
+   "dram_ms": 29.24158494117647,
+   "token_ms": 62.65727999999999,
+   "tok_s": 15.959837388408818,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 62.65727999999999,
+   "dram_ms": 14.71331388235294,
+   "token_ms": 62.65727999999999,
+   "tok_s": 15.959837388408818,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 31.784703999999998,
+   "dram_ms": 29.24158494117647,
+   "token_ms": 31.784703999999998,
+   "tok_s": 31.4616741436384,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 31.784703999999998,
+   "dram_ms": 14.71331388235294,
+   "token_ms": 31.784703999999998,
+   "tok_s": 31.4616741436384,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 8,
+   "compute_ms": 7.718144,
+   "dram_ms": 29.24158494117647,
+   "token_ms": 29.24158494117647,
+   "tok_s": 34.197872721729674,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 4,
+   "compute_ms": 7.718144,
+   "dram_ms": 14.71331388235294,
+   "token_ms": 14.71331388235294,
+   "tok_s": 67.96565396456293,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 8,
+   "compute_ms": 1.929536,
+   "dram_ms": 29.24158494117647,
+   "token_ms": 29.24158494117647,
+   "tok_s": 34.197872721729674,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR4x 17 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 4,
+   "compute_ms": 1.929536,
+   "dram_ms": 14.71331388235294,
+   "token_ms": 14.71331388235294,
+   "tok_s": 67.96565396456293,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 8,
+   "compute_ms": 262.416896,
+   "dram_ms": 9.70912,
+   "token_ms": 262.416896,
+   "tok_s": 3.810730235906761,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "old_8x8",
+   "design_name": "Current RTL (garuda systolic_array.sv)",
+   "wbits": 4,
+   "compute_ms": 262.416896,
+   "dram_ms": 4.88528,
+   "token_ms": 262.416896,
+   "tok_s": 3.810730235906761,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 62.65727999999999,
+   "dram_ms": 9.70912,
+   "token_ms": 62.65727999999999,
+   "tok_s": 15.959837388408818,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "os_8x8",
+   "design_name": "New output-stationary 8x8, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 62.65727999999999,
+   "dram_ms": 4.88528,
+   "token_ms": 62.65727999999999,
+   "tok_s": 15.959837388408818,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 8,
+   "compute_ms": 31.784703999999998,
+   "dram_ms": 9.70912,
+   "token_ms": 31.784703999999998,
+   "tok_s": 31.4616741436384,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "os_16x16",
+   "design_name": "Output-stationary 16x16, batch-1 decode",
+   "wbits": 4,
+   "compute_ms": 31.784703999999998,
+   "dram_ms": 4.88528,
+   "token_ms": 31.784703999999998,
+   "tok_s": 31.4616741436384,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 8,
+   "compute_ms": 7.718144,
+   "dram_ms": 9.70912,
+   "token_ms": 9.70912,
+   "tok_s": 102.99594607956232,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "gemv_64",
+   "design_name": "Proposed GEMV mode, 64 lanes",
+   "wbits": 4,
+   "compute_ms": 7.718144,
+   "dram_ms": 4.88528,
+   "token_ms": 7.718144,
+   "tok_s": 129.56482802082988,
+   "bound": "compute"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 8,
+   "compute_ms": 1.929536,
+   "dram_ms": 9.70912,
+   "token_ms": 9.70912,
+   "tok_s": 102.99594607956232,
+   "bound": "DRAM"
+  },
+  {
+   "platform": "ASIC @1 GHz, LPDDR5 51 GB/s",
+   "design": "gemv_256",
+   "design_name": "Proposed GEMV mode, 256 lanes",
+   "wbits": 4,
+   "compute_ms": 1.929536,
+   "dram_ms": 4.88528,
+   "token_ms": 4.88528,
+   "tok_s": 204.69655782268367,
+   "bound": "DRAM"
+  }
+ ],
+ "readme_claim_us": 4.76,
+ "claim_vs_minimum": {
+  "min_ms_at_64mac_1ghz": 7.718144
+ }
+}

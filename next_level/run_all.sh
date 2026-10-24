@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs every next_level check: both new blocks on Icarus and Verilator, the old-array
+# cycle measurement, and the performance model. Synthesis is separate (synth/).
+set -u
+cd "$(dirname "$0")"; mkdir -p build
+pass=0; fail=0
+check() { if grep -q PASS "$2"; then echo "PASS  $1"; pass=$((pass+1)); else echo "FAIL  $1 ($2)"; fail=$((fail+1)); fi; }
+
+iverilog -g2012 -o build/sa_os.vvp rtl/systolic_pe_os.sv rtl/systolic_array_os.sv tb/tb_systolic_array_os.sv \
+  && vvp -n build/sa_os.vvp > build/iverilog_sa_os.log; check "systolic_array_os (Icarus)" build/iverilog_sa_os.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_array_os -Mdir build/vl \
+  rtl/systolic_pe_os.sv rtl/systolic_array_os.sv tb/tb_systolic_array_os.sv > build/verilator_build.log 2>&1 \
+  && ./build/vl/Vtb_systolic_array_os > build/verilator_sa_os.log; check "systolic_array_os (Verilator)" build/verilator_sa_os.log
+for v in INT8 INT4; do
+  D=""; [ $v = INT4 ] && D="-DINT4"
+  iverilog -g2012 $D -o build/gemv_$v.vvp rtl/gemv_engine.sv tb/tb_gemv_engine.sv \
+    && vvp -n build/gemv_$v.vvp > build/iverilog_gemv_$v.log; check "gemv_engine $v (Icarus)" build/iverilog_gemv_$v.log
+  verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH $D --top-module tb_gemv_engine -Mdir build/vg_$v \
+    rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
+    && ./build/vg_$v/Vtb_gemv_engine > build/verilator_gemv_$v.log; check "gemv_engine $v (Verilator)" build/verilator_gemv_$v.log
+done
+iverilog -g2012 -o build/old.vvp ../garuda/rtl/systolic_array.sv tb/tb_old_array_cycles.sv 2>/dev/null \
+  && vvp -n build/old.vvp | grep OLD_ARRAY
+python3 model/perf_model.py --md model/perf_results.md --json model/perf_results.json > /dev/null && echo "perf model -> model/perf_results.md"
+echo "$pass passed, $fail failed"; [ $fail -eq 0 ]

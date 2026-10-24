@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="760" viewBox="0 0 1300 760" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect width="1300" height="760" fill="#ffffff"/>
+<rect x="40" y="80" width="200" height="70" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+<text x="140.0" y="112.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">CVA6 RISC-V core</text>
+<text x="140.0" y="126.39999999999999" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">(runtime, tokenizer)</text>
+<rect x="40" y="200" width="200" height="60" rx="6" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+<text x="140.0" y="227.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">CVXIF custom instr.</text>
+<text x="140.0" y="241.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">(existing decoder)</text>
+<rect x="40" y="560" width="200" height="110" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.5"/>
+<text x="140.0" y="603.9499999999999" font-size="13" font-weight="bold" text-anchor="middle" fill="#222">DRAM</text>
+<text x="140.0" y="619.55" font-size="13" font-weight="normal" text-anchor="middle" fill="#222">INT4/INT8 weights</text>
+<text x="140.0" y="635.15" font-size="13" font-weight="normal" text-anchor="middle" fill="#222">INT8 KV cache</text>
+<rect x="330" y="560" width="230" height="70" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="445.0" y="584.8000000000001" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Weight-stream DMA (PLANNED)</text>
+<text x="445.0" y="599.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">AXI bursts, double buffer</text>
+<text x="445.0" y="613.6" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">base: existing dma_engine</text>
+<rect x="330" y="200" width="230" height="60" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="445.0" y="227.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Layer sequencer (PLANNED)</text>
+<text x="445.0" y="241.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">(per-GEMM K, N, tile loop)</text>
+<rect x="660" y="110" width="270" height="90" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="795.0" y="144.79999999999998" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">GEMV engine (NEW, verified)</text>
+<text x="795.0" y="159.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">64 lanes x INT8/INT4</text>
+<text x="795.0" y="173.59999999999997" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">64 MAC/cycle at batch 1</text>
+<rect x="660" y="250" width="270" height="90" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="795.0" y="284.8" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Systolic array OS 8x8 (NEW, verified)</text>
+<text x="795.0" y="299.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">prefill / batched decode</text>
+<text x="795.0" y="313.6" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">62.9 MAC/cycle at K=896</text>
+<rect x="660" y="390" width="270" height="80" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="795.0" y="419.8" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Attention engine (PLANNED)</text>
+<text x="795.0" y="434.2" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">QK^T -&gt; online softmax -&gt; PV</text>
+<text x="795.0" y="448.6" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">GQA: 2 KV heads shared by 14 Q</text>
+<rect x="660" y="510" width="270" height="70" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="795.0" y="542.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Qwen ops (PLANNED)</text>
+<text x="795.0" y="556.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">RMSNorm, RoPE, SiLU-gate</text>
+<rect x="1020" y="390" width="230" height="80" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="1135.0" y="427.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">KV cache SRAM</text>
+<text x="1135.0" y="441.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">(existing kv_cache_buffer)</text>
+<rect x="1020" y="180" width="230" height="80" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="1135.0" y="217.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">Activation / output</text>
+<text x="1135.0" y="231.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">buffers (existing)</text>
+<rect x="1020" y="530" width="230" height="60" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="1135.0" y="557.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">Requantise</text>
+<text x="1135.0" y="571.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">scale, shift, clip</text>
+<line x1="140.0" y1="150" x2="140.0" y2="200" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="240" y1="230.0" x2="330" y2="230.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="560" y1="230.0" x2="660" y2="155.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="560" y1="230.0" x2="660" y2="295.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="240" y1="615.0" x2="330" y2="615.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="289.0" y="611.0" font-size="10" fill="#444">weights</text>
+<line x1="560" y1="595.0" x2="660" y2="155.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="614.0" y="371.0" font-size="10" fill="#444">64 B/cycle</text>
+<line x1="560" y1="595.0" x2="660" y2="295.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="155.0" x2="1020" y2="220.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="295.0" x2="1020" y2="220.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="430.0" x2="1020" y2="430.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1020" y1="220.0" x2="930" y2="430.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)" stroke-dasharray="5,4"/>
+<line x1="930" y1="545.0" x2="1020" y2="545.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)" stroke-dasharray="5,4"/>
+<text x="650.0" y="22.0" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">JATAYU next level: decode path vs prefill path</text>
+<text x="650" y="700.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222222">Green = built and verified in this session.  Dashed = planned next.  Grey/blue/purple = existing JATAYU blocks.</text>
+</svg>

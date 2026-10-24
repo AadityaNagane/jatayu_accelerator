@@ -1,0 +1,330 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="640" viewBox="0 0 1240 640" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect width="1240" height="640" fill="#ffffff"/>
+<rect x="40" y="90" width="200" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="140.0" y="122.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">weights_a[8][8]</text>
+<text x="140.0" y="136.39999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">loaded 1 row/cycle (8 cyc)</text>
+<rect x="360" y="90" width="200" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="460.0" y="122.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">acts_b[8][8]</text>
+<text x="460.0" y="136.39999999999998" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">loaded 1 col/cycle (8 cyc)</text>
+<rect x="140" y="220" width="320" height="90" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+<text x="300.0" y="253.95000000000002" font-size="13" font-weight="bold" text-anchor="middle" fill="#222">64 multipliers + adder tree</text>
+<text x="300.0" y="269.55" font-size="13" font-weight="normal" text-anchor="middle" fill="#222">(combinational, one shot)</text>
+<text x="300.0" y="285.15000000000003" font-size="13" font-weight="normal" text-anchor="middle" fill="#222">uses acts_b[k][0] ONLY</text>
+<rect x="360" y="175" width="200" height="32" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+<text x="460.0" y="194.85" font-size="11" font-weight="normal" text-anchor="middle" fill="#222">columns 1..7: loaded, never used</text>
+<rect x="140" y="360" width="320" height="60" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5"/>
+<text x="300.0" y="387.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">16-cycle COMPUTE wait</text>
+<text x="300.0" y="401.4" font-size="12" font-weight="normal" text-anchor="middle" fill="#222">then 8 results: C[*][0]</text>
+<rect x="40" y="460" width="240" height="46" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+<text x="160.0" y="486.85" font-size="11" font-weight="normal" text-anchor="middle" fill="#222">systolic_pe.sv: never instantiated</text>
+<rect x="800" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">B</text>
+<rect x="846" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^1</text>
+<rect x="892" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^2</text>
+<rect x="938" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^3</text>
+<rect x="984" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^4</text>
+<rect x="1030" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^5</text>
+<rect x="1076" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^6</text>
+<rect x="1122" y="92" width="38" height="30" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="110.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">z^7</text>
+<rect x="680" y="180" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="200.15" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 0</text>
+<rect x="800" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="180" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="200.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="226" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="240.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 1</text>
+<text x="715.0" y="251.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^1</text>
+<rect x="800" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="226" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="246.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="272" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="286.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 2</text>
+<text x="715.0" y="297.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^2</text>
+<rect x="800" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="272" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="292.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="318" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="332.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 3</text>
+<text x="715.0" y="343.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^3</text>
+<rect x="800" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="318" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="338.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="364" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="378.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 4</text>
+<text x="715.0" y="389.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^4</text>
+<rect x="800" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="364" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="384.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="410" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="424.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 5</text>
+<text x="715.0" y="435.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^5</text>
+<rect x="800" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="410" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="430.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="456" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="470.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 6</text>
+<text x="715.0" y="481.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^6</text>
+<rect x="800" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="456" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="476.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="680" y="502" width="70" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="715.0" y="516.75" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">A row 7</text>
+<text x="715.0" y="527.55" font-size="9" font-weight="normal" text-anchor="middle" fill="#222">z^7</text>
+<rect x="800" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="819.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="846" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="865.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="892" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="911.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="938" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="957.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="984" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1003.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1030" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1049.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1076" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1095.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<rect x="1122" y="502" width="38" height="34" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1141.0" y="522.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#222">PE</text>
+<line x1="140.0" y1="160" x2="140.0" y2="220" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="460.0" y1="160" x2="460.0" y2="220" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="300.0" y1="310" x2="300.0" y2="360" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="197.0" x2="800" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="197.0" x2="846" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="197.0" x2="892" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="197.0" x2="938" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="197.0" x2="984" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="197.0" x2="1030" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="197.0" x2="1076" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="197.0" x2="1122" y2="197.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="243.0" x2="800" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="243.0" x2="846" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="243.0" x2="892" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="243.0" x2="938" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="243.0" x2="984" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="243.0" x2="1030" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="243.0" x2="1076" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="243.0" x2="1122" y2="243.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="289.0" x2="800" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="289.0" x2="846" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="289.0" x2="892" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="289.0" x2="938" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="289.0" x2="984" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="289.0" x2="1030" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="289.0" x2="1076" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="289.0" x2="1122" y2="289.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="335.0" x2="800" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="335.0" x2="846" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="335.0" x2="892" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="335.0" x2="938" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="335.0" x2="984" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="335.0" x2="1030" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="335.0" x2="1076" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="335.0" x2="1122" y2="335.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="381.0" x2="800" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="381.0" x2="846" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="381.0" x2="892" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="381.0" x2="938" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="381.0" x2="984" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="381.0" x2="1030" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="381.0" x2="1076" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="381.0" x2="1122" y2="381.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="427.0" x2="800" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="427.0" x2="846" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="427.0" x2="892" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="427.0" x2="938" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="427.0" x2="984" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="427.0" x2="1030" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="427.0" x2="1076" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="427.0" x2="1122" y2="427.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="473.0" x2="800" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="473.0" x2="846" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="473.0" x2="892" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="473.0" x2="938" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="473.0" x2="984" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="473.0" x2="1030" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="473.0" x2="1076" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="473.0" x2="1122" y2="473.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="750" y1="519.0" x2="800" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="838" y1="519.0" x2="846" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="884" y1="519.0" x2="892" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="930" y1="519.0" x2="938" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="976" y1="519.0" x2="984" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1022" y1="519.0" x2="1030" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1068" y1="519.0" x2="1076" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1114" y1="519.0" x2="1122" y2="519.0" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="122" x2="819.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="214" x2="819.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="260" x2="819.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="306" x2="819.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="352" x2="819.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="398" x2="819.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="444" x2="819.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="819.0" y1="490" x2="819.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="122" x2="865.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="214" x2="865.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="260" x2="865.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="306" x2="865.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="352" x2="865.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="398" x2="865.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="444" x2="865.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="865.0" y1="490" x2="865.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="122" x2="911.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="214" x2="911.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="260" x2="911.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="306" x2="911.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="352" x2="911.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="398" x2="911.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="444" x2="911.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="911.0" y1="490" x2="911.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="122" x2="957.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="214" x2="957.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="260" x2="957.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="306" x2="957.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="352" x2="957.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="398" x2="957.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="444" x2="957.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="957.0" y1="490" x2="957.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="122" x2="1003.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="214" x2="1003.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="260" x2="1003.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="306" x2="1003.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="352" x2="1003.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="398" x2="1003.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="444" x2="1003.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1003.0" y1="490" x2="1003.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="122" x2="1049.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="214" x2="1049.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="260" x2="1049.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="306" x2="1049.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="352" x2="1049.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="398" x2="1049.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="444" x2="1049.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1049.0" y1="490" x2="1049.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="122" x2="1095.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="214" x2="1095.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="260" x2="1095.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="306" x2="1095.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="352" x2="1095.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="398" x2="1095.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="444" x2="1095.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1095.0" y1="490" x2="1095.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="122" x2="1141.0" y2="180" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="214" x2="1141.0" y2="226" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="260" x2="1141.0" y2="272" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="306" x2="1141.0" y2="318" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="352" x2="1141.0" y2="364" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="398" x2="1141.0" y2="410" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="444" x2="1141.0" y2="456" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="1141.0" y1="490" x2="1141.0" y2="502" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="620.0" y="22.0" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">Systolic array: what the RTL did vs what it does now (8x8, INT8)</text>
+<text x="300" y="60.0" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">BEFORE: garuda/rtl/systolic_array.sv</text>
+<text x="300" y="548.0" font-size="13" font-weight="normal" text-anchor="middle" fill="#b85450">Measured: 34 cycles per tile, 64 MACs -&gt; 1.88 MAC/cycle</text>
+<text x="300" y="564.25" font-size="13" font-weight="normal" text-anchor="middle" fill="#b85450">Claimed:  64 MAC/cycle</text>
+<text x="930" y="60.0" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">AFTER: next_level/rtl/systolic_array_os.sv</text>
+<text x="1170" y="150.0" font-size="11" font-weight="normal" text-anchor="start" fill="#222222">acc stays</text>
+<text x="1170" y="163.75" font-size="11" font-weight="normal" text-anchor="start" fill="#222222">in each PE</text>
+<text x="1170" y="177.5" font-size="11" font-weight="normal" text-anchor="start" fill="#222222">(output-</text>
+<text x="1170" y="191.25" font-size="11" font-weight="normal" text-anchor="start" fill="#222222">stationary)</text>
+<text x="930" y="580.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#2d6a2d">Skew lines (z^n = n-cycle delay) align A[i][k] and B[k][j] in PE(i,j) at step k+i+j.</text>
+<text x="930" y="595.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#2d6a2d">Measured: K + 16 cycles per tile; K=896 -&gt; 912 cycles -&gt; 62.9 MAC/cycle, all 64 outputs</text>
+</svg>
