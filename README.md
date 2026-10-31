@@ -28,16 +28,30 @@ All numbers are cycles in simulation. None come from hardware.
 | Block | Condition | Result |
 |---|---:|---:|
 | Original `systolic_array`, kept in `next_level/legacy` | 8x8 tile, column 0 only | 1.88 MAC/cycle |
-| New `systolic_array`, 8x8 | K=896 | 62.9 MAC/cycle |
-| New `systolic_array_os`, 16x16 | K=896 | 247.2 MAC/cycle |
+| New `systolic_array`, 8x8 | K=896 | 62.8 MAC/cycle |
+| New `systolic_array_os`, 16x16 | K=896 | 247.0 MAC/cycle |
 | GEMV with ideal input | K=4864 | 63.99 MAC/cycle |
 | GEMV through CVXIF and AXI | K=8192, 30 cycles latency, 20% read gaps | 51.4 MAC/cycle |
 | GEMV and DMA | 100 cycles latency, 8 bursts in flight | 62.4 MAC/cycle |
 | GEMV and DMA | limited to the equivalent of 17 GB/s | 17.32 MAC/cycle |
-| Attention dot product, engine alone | K=128 | 34 cycles |
-| Attention dot product, through CVXIF | K=128, including operand staging | 97 cycles |
+| Attention dot product, engine alone | K=128, no scale | 38 cycles |
+| Attention dot product, engine alone | K=128, with scale | 54 cycles |
+| Attention dot product, through CVXIF | K=128, including operand staging | 101 cycles, 118 with scale |
 
 The memory in these tests is a timing model of an AXI slave, not a DRAM controller.
+
+## Timing estimate
+
+Worst logic delay per block in sky130 hd at the typical corner, from Yosys and ABC with no wire load (`next_level/synth/timing_sky130.sh`). Add about 0.5 ns for flip-flop overhead. Routing will cost more, so these rank paths and are not a clock frequency.
+
+| Block | Before pipelining | Now |
+|---|---:|---:|
+| Attention | 7.7 ns | 3.9 ns |
+| GEMV lane, INT8 | 4.5 ns | 2.9 ns |
+| Systolic PE | 4.4 ns | 2.8 ns |
+| Weight-stream DMA | 3.0 ns | 3.0 ns |
+
+The full coprocessor has not been measured, so its slowest path may be elsewhere. Attention operands and the DMA FIFO are built from flip-flops in these numbers. A real design needs SRAM macros for them, so the area is not meaningful yet.
 
 ## Estimated tokens per second
 
@@ -63,7 +77,7 @@ The 17 GB/s GEMV INT8 estimate agrees with the 17.32 MAC/cycle measurement, whic
 You need Verilator 5, Icarus Verilog 12 or newer, and Python 3. Yosys is optional.
 
 ```bash
-cd next_level && ./run_all.sh          # 15 suites, expected: 15 passed, 0 failed
+cd next_level && ./run_all.sh          # 16 suites, expected: 16 passed, 0 failed
 cd ..
 bash ci/run_verilator_sims.sh          # 8 testbenches
 bash ci/run_iverilog_sims.sh           # 4 testbenches

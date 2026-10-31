@@ -8,7 +8,7 @@ Run everything with:
 cd next_level && ./run_all.sh
 ```
 
-Expected: `14 passed, 0 failed`, plus the old-array measurement and the model tables.
+Expected: `16 passed, 0 failed`, plus the old-array measurement and the model tables.
 
 ![Old vs new array](docs/diagrams/01_old_vs_new_array.svg)
 
@@ -141,6 +141,16 @@ The rule is bursts in flight x 16 >= latency + 16. The default is 8, with a 128-
 Bandwidth-limited runs at 100 cycles latency: 17.32 MAC/cycle at the 17 GB/s equivalent and 47.84 at 48 GB/s. At 494 M MAC per token and 1 GHz, 17.32 is about 35 tok/s for weights alone. The model's 34.2 tok/s also includes KV-cache traffic, so the two agree closely.
 
 Limits: this block is not connected to the coprocessor or CVA6 yet. The memory model is a timing abstraction, not a DRAM controller. Generic Yosys gives 200,142 cells because the 65,536-bit FIFO becomes flip-flops there, so that is not an area figure; a real build needs an SRAM or BRAM macro. AXI_DW must divide the row width.
+
+## 5e. Timing optimization (sky130 estimate)
+
+`synth/timing_sky130.sh` reports the worst logic delay per block with Yosys and ABC, sky130 hd typical corner, no wire load. Before this work attention took 7.7 ns, a GEMV lane 4.5 ns and a PE 4.4 ns. They now take 3.9, 2.9 and 2.8 ns.
+
+The PE and GEMV lanes register the product before the add. Attention registers operands, products and their sum in separate stages. Its 32x16 scale multiply became a serial shift-add unit with one 34-bit adder, which also cut area by about 19,000 um2. `tb_attention_scale` checks this against a 48-bit golden model over 408 runs, including the most negative scale.
+
+The cost is latency per run, not throughput. A tile takes K + ROWS + COLS cycles, up by one. GEMV adds one cycle per run. K=128 attention goes from 34 to 38 cycles, or 54 with scale. With 0.5 ns of flip-flop overhead that is about 279 ns before and 167 ns or 238 ns now, assuming attention sets the clock.
+
+The DMA finishes before the last GEMV add now, so `gemv_stream_top` takes done from the engine. Not measured: the full coprocessor, wire delay, and the top-level x buffer path.
 
 ## 6. Where this goes next
 

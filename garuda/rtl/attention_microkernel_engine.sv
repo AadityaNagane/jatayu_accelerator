@@ -60,37 +60,54 @@ module attention_microkernel_engine #(
   logic                       en_scale_q, en_clip_q;
 
   // Engine state
-  typedef enum logic [1:0] {IDLE, RUN, FINALIZE} state_t;
+  // RUN reads operands into registers, the next stages multiply and add, DRAIN finishes the sum, MUL and COMBINE apply the
+  // optional scale, and FINALIZE clips and responds. No stage holds a multiply and an add.
+  typedef enum logic [2:0] {IDLE, RUN, DRAIN, MUL, COMBINE, FINALIZE} state_t;
   state_t state_q, state_d;
 
   logic [WORD_W-1:0] word_idx_q, word_idx_d;
   logic [WORD_W-1:0] k_words_q;
 
   logic signed [31:0] acc_q, acc_d;
-  logic signed [31:0] dot4;
+  logic signed [15:0] p_d [4], p_q [4];     // the four products of one word
+  logic [31:0]        q_rd_q, k_rd_q;       // operands read this word
+  logic               rd_valid_q;
+  logic               p_valid_q;
+  logic signed [17:0] sum_q;                // four products added together
+  logic               sum_valid_q;
+  // Serial multiply for acc * scale: one 34-bit adder over 16 cycles. Scaling runs once per
+  // dot product, so four multipliers would cost more and limit the clock.
+  logic signed [33:0] mul_hi_q, mul_sum;
+  logic [15:0]        mul_lo_q;
+  logic [3:0]         mul_cnt_q;
+  logic signed [31:0] value_q;              // scaled value, before clipping
+  logic signed [47:0] scaled;
+  logic signed [31:0] clipped;
 
-  // Helpers: unpack 4 bytes and compute dot of 4 int8 pairs
-  function automatic logic signed [7:0] s8(input logic [7:0] b);
-    s8 = $signed(b);
-  endfunction
-
-  // Icarus-friendly: avoid part-selects directly on memory words inside always_comb.
-  always @(*) begin
-    logic [31:0] qw;
-    logic [31:0] kw;
-    qw = q_words[word_idx_q];
-    kw = k_words[word_idx_q];
-    dot4 =
-      ($signed(s8(qw[7:0]))   * $signed(s8(kw[7:0])))   +
-      ($signed(s8(qw[15:8]))  * $signed(s8(kw[15:8])))  +
-      ($signed(s8(qw[23:16])) * $signed(s8(kw[23:16]))) +
-      ($signed(s8(qw[31:24])) * $signed(s8(kw[31:24])));
+  // Four independent 8x8 multiplies, same form as systolic_pe_os.
+  for (genvar b = 0; b < 4; b++) begin : g_mul
+    logic signed [7:0] qb, kb;
+    assign qb     = q_rd_q[8*b +: 8];
+    assign kb     = k_rd_q[8*b +: 8];
+    assign p_d[b] = qb * kb;
   end
 
   // Derive number of words from k_q (ceil(k/4))
   always_comb begin
     k_words_q = WORD_W'((k_q + (WORD_ELEMS-1)) / WORD_ELEMS);
   end
+
+  // Right-shift multiply. The sign bit of scale has negative weight, so bit 15 subtracts.
+  always_comb begin
+    mul_sum = mul_hi_q;
+    if (mul_lo_q[0]) begin
+      if (mul_cnt_q == 4'd15) mul_sum = mul_hi_q - 34'(acc_q);
+      else                    mul_sum = mul_hi_q + 34'(acc_q);
+    end
+  end
+  assign scaled  = 48'({mul_hi_q[31:0], mul_lo_q});
+  assign clipped = (value_q > clip_max_q) ? clip_max_q :
+                   (value_q < clip_min_q) ? clip_min_q : value_q;
 
   // Default outputs
   always_comb begin
@@ -103,6 +120,8 @@ module attention_microkernel_engine #(
     result_valid_o = 1'b0;
     result_o = '0;
 
+    if (sum_valid_q) acc_d = acc_q + 32'(sum_q);
+
     case (state_q)
       IDLE: begin
         acc_d = '0;
@@ -114,32 +133,27 @@ module attention_microkernel_engine #(
 
       RUN: begin
         // 1 word per cycle (4 multiplies) deterministic loop
-        acc_d = acc_q + dot4;
         if (word_idx_q == (k_words_q - 1)) begin
-          state_d = FINALIZE;
+          state_d = DRAIN;
         end else begin
           word_idx_d = word_idx_q + 1;
         end
       end
 
+      DRAIN: begin
+        // The last products reach acc_q on this edge.
+        if (!rd_valid_q && !p_valid_q && !sum_valid_q) begin
+          if (en_scale_q) state_d = MUL;
+          else            state_d = FINALIZE;
+        end
+      end
+
+      MUL: if (mul_cnt_q == 4'd15) state_d = COMBINE;
+
+      COMBINE: state_d = FINALIZE;
+
       FINALIZE: begin
-        logic signed [31:0] tmp;
-        tmp = acc_q;
-
-        if (en_scale_q) begin
-          // Fixed-point: (acc * scale) >> shift
-          // scale is signed Q8.8 by convention; shift adds extra right shift.
-          logic signed [47:0] prod;
-          prod = $signed(tmp) * $signed(scale_q); // 32x16 -> 48
-          tmp = $signed(prod >>> (8 + shift_q));
-        end
-
-        if (en_clip_q) begin
-          if (tmp > clip_max_q) tmp = clip_max_q;
-          else if (tmp < clip_min_q) tmp = clip_min_q;
-        end
-
-        result_o = tmp;
+        result_o = en_clip_q ? clipped : value_q;
         result_valid_o = 1'b1;
         done_o = 1'b1;
         state_d = IDLE;
@@ -158,6 +172,17 @@ module attention_microkernel_engine #(
       state_q <= IDLE;
       word_idx_q <= '0;
       acc_q <= '0;
+      p_valid_q <= 1'b0;
+      for (int i = 0; i < 4; i++) p_q[i] <= '0;
+      rd_valid_q <= 1'b0;
+      sum_valid_q <= 1'b0;
+      sum_q <= '0;
+      q_rd_q <= '0;
+      k_rd_q <= '0;
+      mul_hi_q <= '0;
+      mul_lo_q <= '0;
+      mul_cnt_q <= '0;
+      value_q <= '0;
 
       k_q <= '0;
       scale_q <= '0;
@@ -175,6 +200,27 @@ module attention_microkernel_engine #(
       state_q <= state_d;
       word_idx_q <= word_idx_d;
       acc_q <= acc_d;
+
+      rd_valid_q <= (state_q == RUN);
+      if (state_q == RUN) begin
+        q_rd_q <= q_words[word_idx_q];
+        k_rd_q <= k_words[word_idx_q];
+      end
+      p_valid_q <= rd_valid_q;
+      if (rd_valid_q) for (int i = 0; i < 4; i++) p_q[i] <= p_d[i];
+      sum_valid_q <= p_valid_q;
+      if (p_valid_q) sum_q <= 18'(p_q[0]) + 18'(p_q[1]) + 18'(p_q[2]) + 18'(p_q[3]);
+      if (state_q == DRAIN) begin
+        mul_hi_q  <= '0;
+        mul_lo_q  <= scale_q;
+        mul_cnt_q <= '0;
+      end else if (state_q == MUL) begin
+        mul_hi_q  <= mul_sum >>> 1;
+        mul_lo_q  <= {mul_sum[0], mul_lo_q[15:1]};
+        mul_cnt_q <= mul_cnt_q + 1'b1;
+      end
+      if (state_q == COMBINE)    value_q <= 32'(scaled >>> (8 + shift_q));
+      else if (state_q == DRAIN) value_q <= acc_q;
 
       // latch config
       if (cfg_valid_i) begin
