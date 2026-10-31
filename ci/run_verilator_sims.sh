@@ -102,6 +102,9 @@ if [[ "$SIM_MODE" == "smoke" ]]; then
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -135,6 +138,9 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -147,6 +153,9 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -179,6 +188,9 @@ else
     "garuda/rtl/int8_mac_decoder.sv" \
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_attention_microkernel_cvxif.sv"
@@ -192,6 +204,9 @@ else
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -205,6 +220,9 @@ else
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -218,6 +236,9 @@ else
     "garuda/rtl/systolic_array.sv" \
     "garuda/rtl/systolic_pe_os.sv" \
     "garuda/rtl/systolic_array_os.sv" \
+    "garuda/rtl/weight_stream_dma.sv" \
+    "garuda/rtl/gemv_engine.sv" \
+    "garuda/rtl/gemv_stream_top.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_gelu_sandwich.sv"
