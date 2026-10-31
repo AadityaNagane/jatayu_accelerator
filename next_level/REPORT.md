@@ -157,7 +157,7 @@ In priority order:
 5. Run one Qwen layer end to end on CVA6 + JATAYU in Verilator against a numpy golden model, then measure tok/s on the Zynq board.
 6. Harden a reduced configuration with LibreLane on sky130 to get real area, fmax and power to replace the "7 nm example" numbers.
 
-The README and the deck should be corrected before they're shown again. The measured numbers in this report are the ones that will hold up to review.
+The README has been corrected. The SemiconTantra deck still has the old claims. The measured numbers in this report are the ones that will hold up to review.
 
 ## 7. Files added
 

@@ -1,3 +1,6 @@
+HISTORICAL DOCUMENT. Claims below, including execution on custom silicon and per-token latency, are not accurate.
+See README.md for the current status.
+
 ╔════════════════════════════════════════════════════════════════════╗
 ║        GARUDA ACCELERATOR - JUDGE QUICK START GUIDE               ║
 ║                                                                    ║

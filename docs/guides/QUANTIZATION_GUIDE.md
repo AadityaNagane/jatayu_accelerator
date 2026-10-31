@@ -1,3 +1,5 @@
+> **Historical document.** Written during development and not updated since. Its performance, accuracy, test and readiness figures may be wrong or superseded, and some were never measured. See [README.md](../../README.md) for the current status and [next_level/REPORT.md](../../next_level/REPORT.md) for the measurements.
+
 # 📊 Quantization Guide: INT8 Weight Compression for Qwen 2.5
 
 **Purpose:** Compress Qwen 2.5 model from 533 MB (FP32) to 133 MB (INT8) with minimal accuracy loss  
