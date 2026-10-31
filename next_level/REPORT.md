@@ -8,7 +8,7 @@ Run everything with:
 cd next_level && ./run_all.sh
 ```
 
-Expected: `11 passed, 0 failed`, plus the old-array measurement and the model tables.
+Expected: `14 passed, 0 failed`, plus the old-array measurement and the model tables.
 
 ![Old vs new array](docs/diagrams/01_old_vs_new_array.svg)
 
@@ -120,6 +120,27 @@ Bugs this work found:
 `tb_attention_microkernel_cvxif` had never compiled. Fixing it took struct, syntax and timing repairs plus two protocol fixes: registers must arrive with the request, because the decoder holds `issue_ready` low until they are valid, and the SETUP instruction must not carry K in its encoding, because that overwrote `funct3`. It now passes 3 of 3 with assertions on, and dropping one byte from the dot product makes CI fail. A complete K=128 dot product over CVXIF measures 97 cycles from first issue to result in this testbench, including operand staging, against the 34-cycle engine-only figure.
 
 The UVM suites were not rerun on the new array.
+
+## 5d. Weight-stream DMA (measured)
+
+`rtl/weight_stream_dma.sv` reads weight rows over AXI4 and feeds `gemv_engine` through `rtl/gemv_stream_top.sv`. It issues bursts ahead of demand, reserves FIFO space before each burst so the R channel never blocks, splits at 4 KB boundaries, and latches bad RRESP or an unaligned base in `error_o`.
+
+`tb/tb_gemv_stream.sv` runs it against a timing AXI memory: 20 runs per build, up to K=4864, with random latency, AR stalls, R gaps and a slow consumer. All outputs are exact on Verilator and Icarus, for INT8 at 512 and 256 bits and INT4 at 256 bits. Removing the 4 KB split, the outstanding limit, the credit check or the error latch each makes the test fail.
+
+Sustained MAC/cycle, 64 lanes, 512-bit AXI, 16-beat bursts, one R beat per cycle:
+
+| Bursts in flight | Latency 0 | 40 cycles | 100 cycles | 200 cycles |
+|---|---|---|---|---|
+| 1 | 53.87 | 17.35 | 8.60 | 4.68 |
+| 2 | 63.92 | 34.63 | 17.19 | 9.35 |
+| 4 | 63.92 | 63.30 | 34.20 | 18.64 |
+| 8 | 63.92 | 63.30 | 62.40 | 36.81 |
+
+The rule is bursts in flight x 16 >= latency + 16. The default is 8, with a 128-word FIFO, which covers about 100 cycles of latency.
+
+Bandwidth-limited runs at 100 cycles latency: 17.32 MAC/cycle at the 17 GB/s equivalent and 47.84 at 48 GB/s. At 494 M MAC per token and 1 GHz, 17.32 is about 35 tok/s for weights alone. The model's 34.2 tok/s also includes KV-cache traffic, so the two agree closely.
+
+Limits: this block is not connected to the coprocessor or CVA6 yet. The memory model is a timing abstraction, not a DRAM controller. Generic Yosys gives 200,142 cells because the 65,536-bit FIFO becomes flip-flops there, so that is not an area figure; a real build needs an SRAM or BRAM macro. AXI_DW must divide the row width.
 
 ## 6. Where this goes next
 

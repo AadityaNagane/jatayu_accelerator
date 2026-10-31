@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")"; mkdir -p build
 pass=0; fail=0
-check() { if grep -q PASS "$2"; then echo "PASS  $1"; pass=$((pass+1)); else echo "FAIL  $1 ($2)"; fail=$((fail+1)); fi; }
+check() { if grep -q PASS "$2" && ! grep -q "\[FAIL\]" "$2"; then echo "PASS  $1"; pass=$((pass+1)); else echo "FAIL  $1 ($2)"; fail=$((fail+1)); fi; }
 
 iverilog -g2012 -o build/sa_os.vvp ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv tb/tb_systolic_array_os.sv \
   && vvp -n build/sa_os.vvp > build/iverilog_sa_os.log; check "systolic_array_os (Icarus)" build/iverilog_sa_os.log
@@ -26,6 +26,12 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_
   ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv tb/tb_systolic_array_compat.sv > /dev/null 2>&1 \
   && ./build/vc/Vtb_systolic_array_compat > build/verilator_compat.log; check "systolic_array compat adapter (Verilator)" build/verilator_compat.log
 G=../garuda/rtl
+STREAM="rtl/weight_stream_dma.sv rtl/gemv_engine.sv rtl/gemv_stream_top.sv tb/tb_gemv_stream.sv"
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_gemv_stream -Mdir build/gs $STREAM > /dev/null 2>&1 \
+  && ./build/gs/Vtb_gemv_stream > build/gemv_stream.log 2>&1; check "weight DMA + GEMV, INT8 (Verilator)" build/gemv_stream.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint -DWBITS_V=4 -DAXI_DW_V=256 --top-module tb_gemv_stream -Mdir build/gs4 $STREAM > /dev/null 2>&1 \
+  && ./build/gs4/Vtb_gemv_stream > build/gemv_stream4.log 2>&1; check "weight DMA + GEMV, INT4 (Verilator)" build/gemv_stream4.log
+iverilog -g2012 -o build/gs.vvp $STREAM && vvp -n build/gs.vvp > build/gemv_stream_iv.log 2>&1; check "weight DMA + GEMV, INT8 (Icarus)" build/gemv_stream_iv.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_matmul_drain64 -Mdir build/drain64 \
   $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
   $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/gelu8_rom.sv \
