@@ -30,7 +30,10 @@ package int8_mac_instr_pkg;
     MM_LOAD_W = 3'b001,
     MM_LOAD_A = 3'b010,
     MM_RUN    = 3'b011,
-    MM_DRAIN  = 3'b100
+    MM_DRAIN  = 3'b100,
+    MM_GV_X    = 3'b101,  // rs1 = 4 activation bytes, rs2 = word index
+    MM_GV_RUN  = 3'b110,  // rs1 = weight base address, rs2 = K; rd = status
+    MM_GV_READ = 3'b111   // rs1 = lane; rd = y[lane]
   } matmul_subop_t;
 
   typedef enum logic [2:0] {
@@ -63,7 +66,7 @@ package int8_mac_instr_pkg;
   } copro_compressed_resp_t;
 
 `ifndef GARUDA_SIMPLE_PKG
-  parameter int unsigned NbInstr = 18;  // 7 existing + 4 attention + 7 grouped Phase-1 entries
+  parameter int unsigned NbInstr = 21;  // 7 existing + 4 attention + 7 grouped Phase-1 + 3 GEMV entries
   
   // Instruction encodings using custom-3 opcode (0x7B)
   parameter copro_issue_resp_t CoproInstr[NbInstr] = '{
@@ -251,6 +254,30 @@ package int8_mac_instr_pkg;
           instr: 32'b0001011_00000_00000_100_00000_1111011,
           mask:  32'b1111111_00000_00000_111_00000_1111111,
             resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b001},
+          opcode: MATMUL_CTRL
+        },
+
+        // MATMUL_CTRL: MM_GV_X
+        '{
+          instr: 32'b0001011_00000_00000_101_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b011},
+          opcode: MATMUL_CTRL
+        },
+
+        // MATMUL_CTRL: MM_GV_RUN
+        '{
+          instr: 32'b0001011_00000_00000_110_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b011},
+          opcode: MATMUL_CTRL
+        },
+
+        // MATMUL_CTRL: MM_GV_READ
+        '{
+          instr: 32'b0001011_00000_00000_111_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b001},
           opcode: MATMUL_CTRL
         },
 

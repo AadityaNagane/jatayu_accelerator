@@ -32,6 +32,9 @@ verilator --cc --exe --build \
   garuda/rtl/systolic_array.sv \
   garuda/rtl/systolic_pe_os.sv \
   garuda/rtl/systolic_array_os.sv \
+  garuda/rtl/weight_stream_dma.sv \
+  garuda/rtl/gemv_engine.sv \
+  garuda/rtl/gemv_stream_top.sv \
   garuda/rtl/gelu8_rom.sv \
   garuda/rtl/int8_mac_coprocessor.sv \
   garuda/tb/tb_norm_act_ctrl.sv \

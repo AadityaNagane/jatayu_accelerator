@@ -72,6 +72,9 @@ module tb_matmul_drain64;
     input cvxif_hartid_t hartid,
     input cvxif_id_t id
   );
+    // Inputs change at negedge. Valid drops right after the accepting edge: holding it
+    // longer makes the instruction run again when the coprocessor next goes ready.
+    @(negedge clk);
     cvxif_req.issue_req.instr  = instr;
     cvxif_req.issue_req.hartid = hartid;
     cvxif_req.issue_req.id     = id;
@@ -81,11 +84,10 @@ module tb_matmul_drain64;
     cvxif_req.register.rs_valid[1] = 1'b1;
     cvxif_req.register.rs[0] = rs1;
     cvxif_req.register.rs[1] = rs2;
-
+    #1;
+    while (!cvxif_resp.issue_ready) begin @(negedge clk); #1; end
     @(posedge clk);
-    while (!cvxif_resp.issue_ready) @(posedge clk);
-
-    @(posedge clk);
+    @(negedge clk);
     cvxif_req.issue_valid    = 1'b0;
     cvxif_req.register_valid = 1'b0;
   endtask

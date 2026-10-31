@@ -14,8 +14,8 @@ module gemv_stream_top #(
     input  logic                     clk_i,
     input  logic                     rst_ni,
     input  logic                     x_we_i,
-    input  logic [$clog2(X_DEPTH)-1:0] x_addr_i,
-    input  logic [7:0]               x_data_i,
+    input  logic [$clog2(X_DEPTH)-3:0] x_addr_i,     // word index
+    input  logic [31:0]              x_data_i,        // x[4i] in the low byte
     input  logic                     hold_i,          // pause the engine, DMA keeps its place
     input  logic                     start_i,
     input  logic [ADDR_W-1:0]        base_addr_i,
@@ -38,11 +38,12 @@ module gemv_stream_top #(
     output logic [31:0]              perf_busy_cycles_o,
     output logic [31:0]              perf_starved_cycles_o
 );
-  logic [7:0] x_mem [X_DEPTH];
+  logic [31:0] x_mem [X_DEPTH/4];
   logic [KW-1:0] k_q;
   logic valid, ready, gemv_busy, gemv_done, dma_busy, dma_done;
   logic [LANES*WBITS-1:0] row;
-  logic [31:0] gemv_perf;
+  logic [31:0] gemv_perf, x_word;
+  assign x_word = x_mem[k_q[$clog2(X_DEPTH)-1:2]];
 
   always_ff @(posedge clk_i) if (x_we_i) x_mem[x_addr_i] <= x_data_i;
   always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -50,6 +51,9 @@ module gemv_stream_top #(
     else if (start_i && !busy_o) k_q <= '0;
     else if (valid && ready && !hold_i) k_q <= k_q + 1'b1;
   end
+
+  logic [7:0] x_byte;
+  assign x_byte = x_word[8*k_q[1:0] +: 8];
 
   assign busy_o = gemv_busy || dma_busy;
   assign done_o = gemv_done || dma_done;  // dma_done alone covers a refused start
@@ -69,6 +73,6 @@ module gemv_stream_top #(
 
   gemv_engine #(.LANES(LANES), .WBITS(WBITS), .AW(AW), .KW(KW)) u_gemv (
     .clk_i, .rst_ni, .start_i(go), .k_len_i, .busy_o(gemv_busy), .done_o(gemv_done),
-    .in_valid_i(valid && !hold_i), .in_ready_o(ready), .x_i($signed(x_mem[k_q[$clog2(X_DEPTH)-1:0]])), .w_i(row),
+    .in_valid_i(valid && !hold_i), .in_ready_o(ready), .x_i($signed(x_byte)), .w_i(row),
     .y_o, .perf_busy_cycles_o(gemv_perf));
 endmodule

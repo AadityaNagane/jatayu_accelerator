@@ -82,7 +82,10 @@ enum GarudaMATMULOp {
     GARUDA_MM_LOAD_W  = 0x1,  /**< Load weight tile from (rs1, rs2=tile_id) */
     GARUDA_MM_LOAD_A  = 0x2,  /**< Load activation tile from (rs1, rs2=tile_id) */
     GARUDA_MM_RUN     = 0x3,  /**< Execute matmul (m x k x n) */
-    GARUDA_MM_DRAIN   = 0x4,  /**< Drain result and writeback to rd */
+    GARUDA_MM_DRAIN   = 0x4,  /**< Write result [rs1 = r*8 + c] to rd */
+    GARUDA_MM_GV_X    = 0x5,  /**< GEMV: store 4 activation bytes (rs1) at word index (rs2) */
+    GARUDA_MM_GV_RUN  = 0x6,  /**< GEMV: run from base address (rs1) for K rows (rs2) */
+    GARUDA_MM_GV_READ = 0x7,  /**< GEMV: write y[rs1] to rd */
 };
 
 /**
@@ -143,6 +146,47 @@ static inline uint32_t garuda_mm_run(uint8_t m, uint8_t n, uint8_t rd) {
 static inline uint32_t garuda_mm_drain(uint8_t rd) {
     return garuda_encode_instr(GARUDA_MATMUL_CTRL_FUNCT7, 0, 0,
                                GARUDA_MM_DRAIN, rd);
+}
+
+/**
+ * @brief Issue MM_DRAIN for one result
+ * @param rs1 Register holding the index, r*8 + c. Out of range reads 0.
+ * @param rd  Destination register
+ */
+static inline uint32_t garuda_mm_drain_at(uint8_t rs1, uint8_t rd) {
+    return garuda_encode_instr(GARUDA_MATMUL_CTRL_FUNCT7, 0, rs1,
+                               GARUDA_MM_DRAIN, rd);
+}
+
+/**
+ * @brief Issue MM_GV_X: store 4 activation bytes
+ * @param rs1 Register holding x[4i] in the low byte up to x[4i+3]
+ * @param rs2 Register holding the word index i
+ */
+static inline uint32_t garuda_mm_gv_x(uint8_t rs1, uint8_t rs2) {
+    return garuda_encode_instr(GARUDA_MATMUL_CTRL_FUNCT7, rs2, rs1,
+                               GARUDA_MM_GV_X, 0);
+}
+
+/**
+ * @brief Issue MM_GV_RUN: y[n] = sum_k x[k] * W[k][n] with weights streamed from memory
+ * @param rs1 Register holding the weight base address, aligned to 64 bytes
+ * @param rs2 Register holding K, at most 8192
+ * @param rd  Status: 0 ok, 1 DMA error, 2 K too large. The response waits for the run.
+ */
+static inline uint32_t garuda_mm_gv_run(uint8_t rs1, uint8_t rs2, uint8_t rd) {
+    return garuda_encode_instr(GARUDA_MATMUL_CTRL_FUNCT7, rs2, rs1,
+                               GARUDA_MM_GV_RUN, rd);
+}
+
+/**
+ * @brief Issue MM_GV_READ: read one GEMV output
+ * @param rs1 Register holding the lane number. Out of range reads 0.
+ * @param rd  Destination register
+ */
+static inline uint32_t garuda_mm_gv_read(uint8_t rs1, uint8_t rd) {
+    return garuda_encode_instr(GARUDA_MATMUL_CTRL_FUNCT7, 0, rs1,
+                               GARUDA_MM_GV_READ, rd);
 }
 
 /**

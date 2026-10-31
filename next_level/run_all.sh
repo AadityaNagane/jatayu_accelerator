@@ -16,17 +16,17 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -DSA_N=16 --top-module tb
   && ./build/vl16/Vtb_systolic_array_os > build/verilator_sa_os_16.log; check "systolic_array_os 16x16 (Verilator)" build/verilator_sa_os_16.log
 for v in INT8 INT4; do
   D=""; [ $v = INT4 ] && D="-DINT4"
-  iverilog -g2012 $D -o build/gemv_$v.vvp rtl/gemv_engine.sv tb/tb_gemv_engine.sv \
+  iverilog -g2012 $D -o build/gemv_$v.vvp ../garuda/rtl/gemv_engine.sv tb/tb_gemv_engine.sv \
     && vvp -n build/gemv_$v.vvp > build/iverilog_gemv_$v.log; check "gemv_engine $v (Icarus)" build/iverilog_gemv_$v.log
   verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH $D --top-module tb_gemv_engine -Mdir build/vg_$v \
-    rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
+    ../garuda/rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
     && ./build/vg_$v/Vtb_gemv_engine > build/verilator_gemv_$v.log; check "gemv_engine $v (Verilator)" build/verilator_gemv_$v.log
 done
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_array_compat -Mdir build/vc \
   ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv tb/tb_systolic_array_compat.sv > /dev/null 2>&1 \
   && ./build/vc/Vtb_systolic_array_compat > build/verilator_compat.log; check "systolic_array compat adapter (Verilator)" build/verilator_compat.log
 G=../garuda/rtl
-STREAM="rtl/weight_stream_dma.sv rtl/gemv_engine.sv rtl/gemv_stream_top.sv tb/tb_gemv_stream.sv"
+STREAM="../garuda/rtl/weight_stream_dma.sv ../garuda/rtl/gemv_engine.sv ../garuda/rtl/gemv_stream_top.sv tb/tb_gemv_stream.sv"
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_gemv_stream -Mdir build/gs $STREAM > /dev/null 2>&1 \
   && ./build/gs/Vtb_gemv_stream > build/gemv_stream.log 2>&1; check "weight DMA + GEMV, INT8 (Verilator)" build/gemv_stream.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint -DWBITS_V=4 -DAXI_DW_V=256 --top-module tb_gemv_stream -Mdir build/gs4 $STREAM > /dev/null 2>&1 \
@@ -34,13 +34,18 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint -DWBITS_V=4 -DA
 iverilog -g2012 -o build/gs.vvp $STREAM && vvp -n build/gs.vvp > build/gemv_stream_iv.log 2>&1; check "weight DMA + GEMV, INT8 (Icarus)" build/gemv_stream_iv.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_matmul_drain64 -Mdir build/drain64 \
   $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
-  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/gelu8_rom.sv \
+  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
   $G/int8_mac_coprocessor.sv tb/tb_matmul_drain64.sv > /dev/null 2>&1 \
   && ./build/drain64/Vtb_matmul_drain64 > build/drain64.log 2>&1; check "MM_DRAIN reads all 64 results" build/drain64.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_gemv_cvxif -Mdir build/gv \
+  $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
+  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
+  $G/int8_mac_coprocessor.sv tb/tb_gemv_cvxif.sv > /dev/null 2>&1 \
+  && ./build/gv/Vtb_gemv_cvxif > build/gemv_cvxif.log 2>&1; check "GEMV over CVXIF and AXI" build/gemv_cvxif.log
 for tb in tb_matmul_ctrl_fsm tb_matmul_gelu_sandwich; do
   verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module $tb -Mdir build/integ/$tb \
     $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
-    ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv $G/gelu8_rom.sv \
+    ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
     $G/int8_mac_coprocessor.sv ../garuda/tb/$tb.sv > /dev/null 2>&1 \
     && (cd .. && ./next_level/build/integ/$tb/V$tb > next_level/build/integ_$tb.log 2>&1)
   if grep -q '\[PASS\]' build/integ_$tb.log && ! grep -q '\[FAIL\]' build/integ_$tb.log; then

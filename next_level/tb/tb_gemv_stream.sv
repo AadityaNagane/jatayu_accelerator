@@ -20,7 +20,7 @@ module tb_gemv_stream;
 
   logic hold = 0; int holdp = 0;
   always @(negedge clk) hold = ($urandom_range(99) < holdp);
-  logic x_we = 0; logic [12:0] x_addr = 0; logic [7:0] x_data = 0;
+  logic x_we = 0; logic [10:0] x_addr = 0; logic [31:0] x_data = 0;
   logic start = 0; logic [ADDR_W-1:0] base = 0; logic [15:0] k_len = 0;
   logic busy, done, error;
   logic [LANES*AW-1:0] y;
@@ -96,12 +96,15 @@ module tb_gemv_stream;
   longint total_macs = 0, total_cycles = 0;
 
   task automatic run(input longint b, input int k, input int seed_x);
-    int exp_y [LANES]; int nib, xv, wv, tmp; logic [7:0] bv, xs; longint t0;
+    int exp_y [LANES]; int nib, xv, wv, tmp; logic [7:0] bv, xs; longint t0; logic [31:0] word = 0;
     for (int n = 0; n < LANES; n++) exp_y[n] = 0;
     for (int i = 0; i < k; i++) begin
       xs = 8'($urandom);
       if (seed_x == 1) xs = 8'h80;
-      @(negedge clk); x_we = 1; x_addr = 13'(i); x_data = xs;
+      word[8*(i%4) +: 8] = xs;
+      if (i % 4 == 3 || i == k - 1) begin
+        @(negedge clk); x_we = 1; x_addr = 11'(i / 4); x_data = word;
+      end
       xv = int'($signed(xs));
       for (int n = 0; n < LANES; n++) begin
         bv = mem_byte(b + longint'(i) * ROW_BYTES + longint'(n * WBITS / 8));

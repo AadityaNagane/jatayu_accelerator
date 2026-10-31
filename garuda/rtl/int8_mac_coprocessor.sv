@@ -6,6 +6,11 @@ module int8_mac_coprocessor
 #(
     parameter  int unsigned NrRgprPorts         = 2,
     parameter  int unsigned XLEN                = 32,
+    parameter  int unsigned GV_LANES            = 64,
+    parameter  int unsigned GV_WBITS            = 8,
+    parameter  int unsigned GV_AXI_DW           = 512,
+    parameter  int unsigned GV_ADDR_W           = 40,
+    parameter  int unsigned GV_X_DEPTH          = 8192,  // largest K
     parameter  type         readregflags_t      = logic,
     parameter  type         writeregflags_t     = logic,
     parameter  type         id_t                = logic,
@@ -24,7 +29,19 @@ module int8_mac_coprocessor
     input  logic        clk_i,
     input  logic        rst_ni,
     input  cvxif_req_t  cvxif_req_i,
-    output cvxif_resp_t cvxif_resp_o
+    output cvxif_resp_t cvxif_resp_o,
+    // AXI4 read port for GEMV weights. Tied off when unconnected.
+    output logic                  gv_axi_arvalid_o,
+    input  logic                  gv_axi_arready_i = 1'b0,
+    output logic [GV_ADDR_W-1:0]  gv_axi_araddr_o,
+    output logic [7:0]            gv_axi_arlen_o,
+    output logic [2:0]            gv_axi_arsize_o,
+    output logic [1:0]            gv_axi_arburst_o,
+    input  logic                  gv_axi_rvalid_i = 1'b0,
+    output logic                  gv_axi_rready_o,
+    input  logic [GV_AXI_DW-1:0]  gv_axi_rdata_i = '0,
+    input  logic [1:0]            gv_axi_rresp_i = 2'b00,
+    input  logic                  gv_axi_rlast_i = 1'b0
 );
 
   x_compressed_req_t  compressed_req;
@@ -123,6 +140,7 @@ module int8_mac_coprocessor
     MM_LOAD_W_STREAM,
     MM_LOAD_A_STREAM,
     MM_WAIT_DONE,
+    MM_GV_WAIT,
     MM_RESP
   } mm_state_t;
 
@@ -132,6 +150,8 @@ module int8_mac_coprocessor
   logic [31:0] mm_result_data_q, mm_result_data_d;
   logic mm_result_we_q, mm_result_we_d;
   logic [SA_ROW_SIZE*SA_AW-1:0] sa_result_row_q, sa_result_row_d;
+  logic gv_x_we, gv_start, gv_done, gv_error;
+  logic [GV_LANES*SA_AW-1:0] gv_y;
   logic [SA_ROW_SIZE*SA_COL_SIZE*SA_AW-1:0] sa_tile;  // all C[r][c], index = r*COL_SIZE + c
   logic [SA_COL_SIZE*SA_DW-1:0] mm_activation_col;
   logic [4:0] mm_resp_rd_q, mm_resp_rd_d;
@@ -408,6 +428,39 @@ module int8_mac_coprocessor
         .tile_o(sa_tile)
       );
 
+  // Weight-streaming GEMV for batch-1 decode.
+  gemv_stream_top #(
+    .LANES(GV_LANES), .WBITS(GV_WBITS), .AW(SA_AW), .AXI_DW(GV_AXI_DW),
+    .ADDR_W(GV_ADDR_W), .X_DEPTH(GV_X_DEPTH)
+  ) i_gemv (
+    .clk_i(clk_i),
+    .rst_ni(rst_ni),
+    .hold_i(1'b0),
+    .x_we_i(gv_x_we),
+    .x_addr_i(registers[1][$clog2(GV_X_DEPTH)-3:0]),
+    .x_data_i(registers[0]),
+    .start_i(gv_start),
+    .base_addr_i(GV_ADDR_W'(registers[0])),
+    .k_len_i(registers[1][15:0]),
+    .busy_o(),
+    .done_o(gv_done),
+    .error_o(gv_error),
+    .y_o(gv_y),
+    .axi_arvalid_o(gv_axi_arvalid_o),
+    .axi_arready_i(gv_axi_arready_i),
+    .axi_araddr_o(gv_axi_araddr_o),
+    .axi_arlen_o(gv_axi_arlen_o),
+    .axi_arsize_o(gv_axi_arsize_o),
+    .axi_arburst_o(gv_axi_arburst_o),
+    .axi_rvalid_i(gv_axi_rvalid_i),
+    .axi_rready_o(gv_axi_rready_o),
+    .axi_rdata_i(gv_axi_rdata_i),
+    .axi_rresp_i(gv_axi_rresp_i),
+    .axi_rlast_i(gv_axi_rlast_i),
+    .perf_busy_cycles_o(),
+    .perf_starved_cycles_o()
+  );
+
   // GELU8 ROM for NORM_ACT (GELU activation)
   gelu8_rom #(
     .ADDR_WIDTH(8),
@@ -644,6 +697,8 @@ module int8_mac_coprocessor
     sa_load_weights = 1'b0;
     sa_execute = 1'b0;
     sa_clear_accumulators = 1'b0;
+    gv_x_we = 1'b0;
+    gv_start = 1'b0;
 
     // Keep latest systolic result row for MM_DRAIN reads.
     if (sa_result_valid) begin
@@ -699,12 +754,47 @@ module int8_mac_coprocessor
               mm_state_d = MM_RESP;
             end
 
+            MM_GV_X: begin
+              gv_x_we = 1'b1;
+              mm_result_data_d = 32'h0000_0000;
+              mm_result_we_d = 1'b0;
+              mm_state_d = MM_RESP;
+            end
+
+            MM_GV_RUN: begin
+              // The response waits for the run. Status: 0 ok, 1 DMA error, 2 K too large.
+              if (registers[1] > GV_X_DEPTH) begin
+                mm_result_data_d = 32'd2;
+                mm_result_we_d = 1'b1;
+                mm_state_d = MM_RESP;
+              end else begin
+                gv_start = 1'b1;
+                mm_state_d = MM_GV_WAIT;
+              end
+            end
+
+            MM_GV_READ: begin
+              mm_result_data_d = (registers[0] < GV_LANES)
+                  ? gv_y[registers[0][$clog2(GV_LANES)-1:0]*SA_AW +: SA_AW]
+                  : 32'h0000_0000;
+              mm_result_we_d = 1'b1;
+              mm_state_d = MM_RESP;
+            end
+
             default: begin
               mm_result_data_d = 32'h0000_0000;
               mm_result_we_d = 1'b0;
               mm_state_d = MM_RESP;
             end
           endcase
+        end
+      end
+
+      MM_GV_WAIT: begin
+        if (gv_done) begin
+          mm_result_data_d = 32'(gv_error);
+          mm_result_we_d = 1'b1;
+          mm_state_d = MM_RESP;
         end
       end
 
