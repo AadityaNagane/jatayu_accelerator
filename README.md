@@ -29,11 +29,11 @@ All numbers are cycles in simulation. None come from hardware.
 |---|---:|---:|
 | Original `systolic_array`, kept in `next_level/legacy` | 8x8 tile, column 0 only | 1.88 MAC/cycle |
 | New `systolic_array`, 8x8 | K=896 | 62.8 MAC/cycle |
-| New `systolic_array_os`, 16x16 | K=896 | 247.0 MAC/cycle |
-| GEMV with ideal input | K=4864 | 63.99 MAC/cycle |
+| New `systolic_array_os`, 16x16 | K=896 | 246.9 MAC/cycle |
+| GEMV with ideal input | K=4864 | 63.97 MAC/cycle |
 | GEMV through CVXIF and AXI | K=8192, 30 cycles latency, 20% read gaps | 51.4 MAC/cycle |
 | GEMV and DMA | 100 cycles latency, 8 bursts in flight | 62.4 MAC/cycle |
-| GEMV and DMA | limited to the equivalent of 17 GB/s | 17.32 MAC/cycle |
+| GEMV and DMA | limited to the equivalent of 17 GB/s | 17.25 MAC/cycle |
 | Attention dot product, engine alone | K=128, no scale | 38 cycles |
 | Attention dot product, engine alone | K=128, with scale | 54 cycles |
 | Attention dot product, through CVXIF | K=128, including operand staging | 101 cycles, 118 with scale |
@@ -64,7 +64,7 @@ These figures are modelled, not measured. `next_level/model/perf_model.py` appli
 | GEMV, INT8 | 8.4 | 34.2 | 103.0 |
 | GEMV, INT4 | 16.8 | 68.0 | 129.6 |
 
-The 17 GB/s GEMV INT8 estimate agrees with the 17.32 MAC/cycle measurement, which works out to about 35 tok/s for weights alone. A perfect 64 MAC/cycle at 1 GHz would still take 7.72 ms per token, so earlier claims of 4.76 µs per token were wrong by more than three orders of magnitude.
+The 17 GB/s GEMV INT8 estimate agrees with the 17.25 MAC/cycle measurement, which works out to about 35 tok/s for weights alone. A perfect 64 MAC/cycle at 1 GHz would still take 7.72 ms per token, so earlier claims of 4.76 µs per token were wrong by more than three orders of magnitude.
 
 ## Software model
 
