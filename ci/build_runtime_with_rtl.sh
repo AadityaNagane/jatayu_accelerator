@@ -20,7 +20,8 @@ verilator --cc \
   -Wno-PINCONNECTEMPTY \
   -Wno-SELRANGE \
   garuda/rtl/systolic_array.sv \
-  garuda/rtl/systolic_pe.sv
+  garuda/rtl/systolic_pe_os.sv \
+  garuda/rtl/systolic_array_os.sv
 
 echo "== Building Verilated objects =="
 make -C "$OBJ_DIR" -f Vsystolic_array.mk

@@ -23,7 +23,8 @@ verilator --cc --exe --build \
   -Wno-PINCONNECTEMPTY \
   -Wno-SELRANGE \
   garuda/rtl/systolic_array.sv \
-  garuda/rtl/systolic_pe.sv \
+  garuda/rtl/systolic_pe_os.sv \
+  garuda/rtl/systolic_array_os.sv \
   garuda/examples/systolic_rtl_cosim.cpp \
   -o Vsystolic_array_cosim
 

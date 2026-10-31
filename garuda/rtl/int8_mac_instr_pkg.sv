@@ -242,7 +242,7 @@ package int8_mac_instr_pkg;
         '{
           instr: 32'b0001011_00000_00000_011_00000_1111011,
           mask:  32'b1111111_00000_00000_111_00000_1111111,
-          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b010},
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b001},
           opcode: MATMUL_CTRL
         },
 

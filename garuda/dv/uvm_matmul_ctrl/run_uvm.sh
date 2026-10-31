@@ -30,7 +30,8 @@ verilator --cc --exe --build \
   garuda/rtl/int8_mac_unit.sv \
   garuda/rtl/attention_microkernel_engine.sv \
   garuda/rtl/systolic_array.sv \
-  garuda/rtl/systolic_pe.sv \
+  garuda/rtl/systolic_pe_os.sv \
+  garuda/rtl/systolic_array_os.sv \
   garuda/rtl/gelu8_rom.sv \
   garuda/rtl/int8_mac_coprocessor.sv \
   garuda/tb/tb_matmul_ctrl_fsm.sv \

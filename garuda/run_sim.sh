@@ -37,7 +37,7 @@ case $MODULE in
         ;;
     systolic_array)
         TOP_MODULE="tb_systolic_array"
-        RTL_FILES="rtl/systolic_array.sv"
+        RTL_FILES="rtl/systolic_pe_os.sv rtl/systolic_array_os.sv rtl/systolic_array.sv"
         TB_FILES="tb/tb_systolic_array.sv"
         ;;
     *)

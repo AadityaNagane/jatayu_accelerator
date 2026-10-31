@@ -15,7 +15,8 @@ echo "[INFO] Compiling systolic smoke test with Icarus"
 iverilog -g2012 -o "$BUILD_DIR/tb_sa.vvp" \
   garuda/tb/tb_systolic_array.sv \
   garuda/rtl/systolic_array.sv \
-  garuda/rtl/systolic_pe.sv
+  garuda/rtl/systolic_pe_os.sv \
+  garuda/rtl/systolic_array_os.sv
 
 echo "[INFO] Running systolic smoke test: ${TESTNAME} (seed=${SEED})"
 vvp "$BUILD_DIR/tb_sa.vvp" +seed=$SEED +dumpfile="${DUMPFILE}" | tee "$BUILD_DIR/${TESTNAME}_seed${SEED}.log"

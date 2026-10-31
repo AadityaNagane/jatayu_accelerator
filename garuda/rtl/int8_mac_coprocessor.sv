@@ -132,6 +132,7 @@ module int8_mac_coprocessor
   logic [31:0] mm_result_data_q, mm_result_data_d;
   logic mm_result_we_q, mm_result_we_d;
   logic [SA_ROW_SIZE*SA_AW-1:0] sa_result_row_q, sa_result_row_d;
+  logic [SA_ROW_SIZE*SA_COL_SIZE*SA_AW-1:0] sa_tile;  // all C[r][c], index = r*COL_SIZE + c
   logic [SA_COL_SIZE*SA_DW-1:0] mm_activation_col;
   logic [4:0] mm_resp_rd_q, mm_resp_rd_d;
   hartid_t mm_resp_hartid_q, mm_resp_hartid_d;
@@ -403,7 +404,8 @@ module int8_mac_coprocessor
         .load_weights_i(sa_load_weights),
         .execute_i(sa_execute),
         .clear_accumulators_i(sa_clear_accumulators),
-        .done_o(sa_done)
+        .done_o(sa_done),
+        .tile_o(sa_tile)
       );
 
   // GELU8 ROM for NORM_ACT (GELU activation)
@@ -689,8 +691,10 @@ module int8_mac_coprocessor
             end
 
             MM_DRAIN: begin
-              // Return the first element from packed result row as scalar status/output.
-              mm_result_data_d = sa_result_row_q[31:0];
+              // rs1 picks one result, index = r*COL_SIZE + c. Out of range reads 0.
+              mm_result_data_d = (registers[0] < SA_ROW_SIZE*SA_COL_SIZE)
+                  ? sa_tile[registers[0][$clog2(SA_ROW_SIZE*SA_COL_SIZE)-1:0]*SA_AW +: SA_AW]
+                  : 32'h0000_0000;
               mm_result_we_d = 1'b1;
               mm_state_d = MM_RESP;
             end

@@ -51,7 +51,8 @@ run_tb "tb_register_rename_table" "sim_rr.vvp" \
 run_tb "tb_systolic_array" "sim_sa.vvp" \
   "garuda/tb/tb_systolic_array.sv" \
   "garuda/rtl/systolic_array.sv" \
-  "garuda/rtl/systolic_pe.sv"
+  "garuda/rtl/systolic_pe_os.sv" \
+  "garuda/rtl/systolic_array_os.sv"
 
 run_tb "tb_multi_issue_rename_integration" "sim_mi_rr_int.vvp" \
   "garuda/tb/tb_multi_issue_rename_integration.sv" \
@@ -70,7 +71,8 @@ run_tb "tb_attention_microkernel_latency" "sim_att_lat.vvp" \
 #   "garuda/rtl/int8_mac_unit.sv" \
 #   "garuda/rtl/attention_microkernel_engine.sv" \
 #   "garuda/rtl/systolic_array.sv" \
-#   "garuda/rtl/systolic_pe.sv" \
+#   "garuda/rtl/systolic_pe_os.sv" \
+#   "garuda/rtl/systolic_array_os.sv" \
 #   "garuda/rtl/int8_mac_coprocessor.sv" \
 #   "garuda/tb/tb_matmul_ctrl_fsm.sv"
 

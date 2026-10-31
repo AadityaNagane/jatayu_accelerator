@@ -127,7 +127,6 @@ module tb_systolic_array;
     end
     
     // Calculate expected result: C = A × B
-    // Note: RTL systolic array has a +1 offset in accumulation, so we account for that here
     for (int i = 0; i < ROW_SIZE; i++) begin
       for (int j = 0; j < ROW_SIZE; j++) begin
         expected_result[i][j] = 0;
@@ -135,8 +134,6 @@ module tb_systolic_array;
           expected_result[i][j] = expected_result[i][j] + 
                                    ($signed(matrix_a[i][k]) * $signed(matrix_b[k][j]));
         end
-        // Account for RTL accumulation offset
-        expected_result[i][j] = expected_result[i][j] + 1;
       end
     end
   endtask
@@ -186,10 +183,10 @@ module tb_systolic_array;
 
   task load_weight_matrix();
     load_weights_i = 1'b1;
-    repeat (2) @(posedge clk);
+    repeat (2) @(negedge clk);
     @(negedge clk);
     load_weights_i = 1'b0;
-    @(posedge clk);
+    @(negedge clk);
     
     for (int row = 0; row < ROW_SIZE; row++) begin
       // Pack row into weight_row_i
@@ -199,20 +196,23 @@ module tb_systolic_array;
       
       wait_weight_ready();
       weight_valid_i = 1'b1;
-      @(posedge clk);
+      @(negedge clk);
       weight_valid_i = 1'b0;
       // Add extra cycle to ensure state machine processes
-      @(posedge clk);
+      @(negedge clk);
     end
     
     // Wait extra cycles for final state transition
-    repeat (3) @(posedge clk);
+    repeat (3) @(negedge clk);
     
     $display("    Loaded %0d weight rows", ROW_SIZE);
   endtask
   
   // Load activation matrix (column by column)
   task load_activation_matrix();
+    // Drive at negedge: changing inputs at posedge races the DUT, and Verilator then
+    // samples the next column early.
+    @(negedge clk);
     $display("[TASK] Starting load_activation_matrix, COL_SIZE=%0d", COL_SIZE);
     // Pulse all activations sequentially WITHOUT gaps - keep valid high for all 8
     for (int col = 0; col < COL_SIZE; col++) begin
@@ -222,15 +222,15 @@ module tb_systolic_array;
         activation_col_i[row*DATA_WIDTH +: DATA_WIDTH] = matrix_b[row][col];
       end
       activation_valid_i = 1'b1;  // Keep valid HIGH
-      @(posedge clk);  // Advance one clock and move to next column
+      @(negedge clk);  // Advance one clock and move to next column
     end
 
     // Keep valid HIGH for one more clock to allow final increment to propagate
-    @(posedge clk);
+    @(negedge clk);
     
     // NOW clear valid and wait for state machine to transition to COMPUTE
     activation_valid_i = 1'b0;
-    repeat (10) @(posedge clk);
+    repeat (10) @(negedge clk);
     $display("    Loaded %0d activation columns", COL_SIZE);
   endtask
   
