@@ -4,10 +4,10 @@
 // Every step the caller presents one aligned column of A (a_col_i = A[*][k]) and
 // one aligned row of B (b_row_i = B[k][*]). Internal triangular delay lines add the
 // diagonal skew, so element k of row i and column j meet in PE(i,j) at step k+i+j.
-// After the K-th vector the array flushes itself for ROWS+COLS-2 steps and pulses
+// After the K-th vector the array flushes itself for ROWS+COLS-1 steps and pulses
 // done_o; c_o then holds the tile until the next start_i.
 //
-// Cost per tile: K + ROWS + COLS - 1 cycles for ROWS*COLS*K MACs, so utilisation
+// Cost per tile: K + ROWS + COLS cycles for ROWS*COLS*K MACs, so utilisation
 // approaches 100% as K grows (K = 896 for Qwen2.5-0.5B hidden size -> ~98%).
 // Holding in_valid_i low stalls the whole array without losing state.
 module systolic_array_os #(
@@ -35,7 +35,7 @@ module systolic_array_os #(
     output logic [31:0]                perf_busy_cycles_o,
     output logic [31:0]                perf_stall_cycles_o
 );
-  localparam int FLUSH = ROWS + COLS - 2;
+  localparam int FLUSH = ROWS + COLS - 1;  // skew, plus one for the PE product register
 
   typedef enum logic [1:0] {S_IDLE, S_FEED, S_FLUSH} state_t;
   state_t state_q;

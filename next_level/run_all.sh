@@ -42,6 +42,8 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb
   $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
   $G/int8_mac_coprocessor.sv tb/tb_gemv_cvxif.sv > /dev/null 2>&1 \
   && ./build/gv/Vtb_gemv_cvxif > build/gemv_cvxif.log 2>&1; check "GEMV over CVXIF and AXI" build/gemv_cvxif.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_attention_scale -Mdir build/as $G/attention_microkernel_engine.sv tb/tb_attention_scale.sv > /dev/null 2>&1 \
+  && ./build/as/Vtb_attention_scale > build/attention_scale.log 2>&1; check "attention scale and clip, exact" build/attention_scale.log
 for tb in tb_matmul_ctrl_fsm tb_matmul_gelu_sandwich; do
   verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module $tb -Mdir build/integ/$tb \
     $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \

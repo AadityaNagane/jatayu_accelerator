@@ -32,24 +32,25 @@ module gemv_engine #(
   logic [KW-1:0] k_len_q, k_cnt_q;
   logic          run_q;
   logic signed [AW-1:0] acc_q [LANES];
+  logic          valid_q;   // a product is waiting in prod_q
 
-  assign busy_o     = run_q;
+  assign busy_o     = run_q || valid_q;
   assign in_ready_o = run_q;
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      run_q <= 1'b0; k_len_q <= '0; k_cnt_q <= '0; done_o <= 1'b0;
+      run_q <= 1'b0; k_len_q <= '0; k_cnt_q <= '0; done_o <= 1'b0; valid_q <= 1'b0;
       perf_busy_cycles_o <= '0;
     end else begin
-      done_o <= 1'b0;
+      done_o  <= valid_q && !run_q;   // y_o is final once the last product is added
+      valid_q <= run_q && in_valid_i;
       if (run_q) perf_busy_cycles_o <= perf_busy_cycles_o + 1;
       if (!run_q && start_i) begin
         run_q <= 1'b1; k_len_q <= k_len_i; k_cnt_q <= '0; perf_busy_cycles_o <= '0;
       end else if (run_q && in_valid_i) begin
         k_cnt_q <= k_cnt_q + 1;
         if (k_cnt_q == k_len_q - 1) begin
-          run_q  <= 1'b0;
-          done_o <= 1'b1;
+          run_q <= 1'b0;
         end
       end
     end
@@ -62,10 +63,12 @@ module gemv_engine #(
       logic signed [WBITS+7:0] prod;
       assign w    = w_i[n*WBITS +: WBITS];
       assign prod = w * x_i;
+      logic signed [WBITS+7:0] prod_q;
+      always_ff @(posedge clk_i) if (run_q && in_valid_i) prod_q <= prod;
       always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni)                     acc_q[n] <= '0;
         else if (!run_q && start_i)      acc_q[n] <= '0;
-        else if (run_q && in_valid_i)    acc_q[n] <= acc_q[n] + AW'(prod);
+        else if (valid_q)                acc_q[n] <= acc_q[n] + AW'(prod_q);
       end
       assign y_o[n*AW +: AW] = acc_q[n];
     end

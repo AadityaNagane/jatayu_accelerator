@@ -56,7 +56,8 @@ module gemv_stream_top #(
   assign x_byte = x_word[8*k_q[1:0] +: 8];
 
   assign busy_o = gemv_busy || dma_busy;
-  assign done_o = gemv_done || dma_done;  // dma_done alone covers a refused start
+  // The DMA finishes before the engine's last add, so its done only counts for a refused start.
+  assign done_o = gemv_done || (dma_done && !gemv_busy);
 
   // The DMA refuses an empty or unaligned job, so the engine must not wait for its data.
   logic go;
