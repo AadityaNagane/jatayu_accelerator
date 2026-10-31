@@ -1,0 +1,9 @@
+next_level/build/
+next_level/graph/
+data/
+data_quantized/
+third_party/
+cva6/
+*.log
+*.gtkw
+*.csv

@@ -126,7 +126,9 @@ module tb_multi_issue_rename_integration;
     for (int k = 0; k < ISSUE_WIDTH; k++) saved_old_phys[k] = 0;
 
     @(posedge rst_n);
-    @(posedge clk);
+    // Inputs change at negedge and outputs are read 1 time unit later, so neither
+    // races the DUT at posedge. Simulators order those posedge events differently.
+    @(negedge clk);
 
     check("Initial free_count == 32", free_count_o == (PHYS_REGS - ARCH_REGS));
 
@@ -144,14 +146,15 @@ module tb_multi_issue_rename_integration;
       rd_val = 5'd5 + i; // x5..x8
       arch_rd_i[0*5 +: 5]  = rd_val;
 
-      @(posedge clk);
+      #1;
       check($sformatf("Rename x%0d ready", 5 + i), rename_ready_o[0] == 1'b1);
 
       saved_old_phys[i] = get_phys(0, old_phys_rd_o);
       $display("    Saved old phys for x%0d = %0d", 5 + i, saved_old_phys[i]);
 
+      @(negedge clk);
       rename_valid_i = '0;
-      @(posedge clk);
+      @(negedge clk);
     end
 
     // Step 2: Exhaust the free list (single-lane) to force backpressure.
@@ -169,11 +172,12 @@ module tb_multi_issue_rename_integration;
       rd_val = 5'd15 + (i % 16); // x15..x30
       arch_rd_i[0*5 +: 5]  = rd_val;
 
-      @(posedge clk);
+      #1;
       if (rename_ready_o[0]) renames++;
 
+      @(negedge clk);
       rename_valid_i = '0;
-      @(posedge clk);
+      @(negedge clk);
     end
 
     check("Renames reached free-list depth", renames == start_free);
@@ -192,11 +196,11 @@ module tb_multi_issue_rename_integration;
       commit_valid_i[i] = 1'b1;
       commit_phys_rd_i[i*PHYS_W +: PHYS_W] = saved_old_phys[i][PHYS_W-1:0];
     end
-    @(posedge clk);
+    @(negedge clk);
     commit_valid_i = '0;
     commit_phys_rd_i = '0;
-    @(posedge clk);
-    @(posedge clk);
+    @(negedge clk);
+    @(negedge clk);
 
     check("Free list refilled enough for 4-wide", free_count_o >= ISSUE_WIDTH);
 
@@ -213,7 +217,7 @@ module tb_multi_issue_rename_integration;
       arch_rd_i[lane*5 +: 5]  = rd_val;
     end
 
-    @(posedge clk);
+    #1;
     check("All 4 lanes ready", rename_ready_o == {ISSUE_WIDTH{1'b1}});
 
     p0 = get_phys(0, phys_rd_o);
@@ -223,8 +227,9 @@ module tb_multi_issue_rename_integration;
     $display("    Alloc phys_rd: [%0d %0d %0d %0d]", p0, p1, p2, p3);
     check("phys_rd unique", (p0!=p1) && (p0!=p2) && (p0!=p3) && (p1!=p2) && (p1!=p3) && (p2!=p3));
 
+    @(negedge clk);
     rename_valid_i = '0;
-    @(posedge clk);
+    @(negedge clk);
 
     $display("\n========================================");
     $display("Test Summary");

@@ -100,7 +100,8 @@ if [[ "$SIM_MODE" == "smoke" ]]; then
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -115,7 +116,8 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
   run_tb "tb_systolic_array" "tb_systolic_array" \
     "garuda/tb/tb_systolic_array.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv"
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv"
 
   run_tb "tb_multi_issue_rename_integration" "tb_multi_issue_rename_integration" \
     "garuda/tb/tb_multi_issue_rename_integration.sv" \
@@ -131,7 +133,8 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -142,7 +145,8 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -158,7 +162,8 @@ else
   run_tb "tb_systolic_array" "tb_systolic_array" \
     "garuda/tb/tb_systolic_array.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv"
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv"
 
   run_tb "tb_multi_issue_rename_integration" "tb_multi_issue_rename_integration" \
     "garuda/tb/tb_multi_issue_rename_integration.sv" \
@@ -185,7 +190,8 @@ else
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -197,7 +203,8 @@ else
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -209,7 +216,8 @@ else
     "garuda/rtl/int8_mac_unit.sv" \
     "garuda/rtl/attention_microkernel_engine.sv" \
     "garuda/rtl/systolic_array.sv" \
-    "garuda/rtl/systolic_pe.sv" \
+    "garuda/rtl/systolic_pe_os.sv" \
+    "garuda/rtl/systolic_array_os.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_gelu_sandwich.sv"

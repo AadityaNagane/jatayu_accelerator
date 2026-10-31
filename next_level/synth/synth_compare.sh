@@ -3,9 +3,9 @@
 # like-for-like cell count. Not a timing/area signoff: that needs LibreLane + sky130.
 set -u
 cd "$(dirname "$0")"
-OLD=../../garuda/rtl/systolic_array.sv
-NEW_PE=../rtl/systolic_pe_os.sv
-NEW=../rtl/systolic_array_os.sv
+OLD=../legacy/systolic_array_legacy.sv
+NEW_PE=../../garuda/rtl/systolic_pe_os.sv
+NEW=../../garuda/rtl/systolic_array_os.sv
 # The old array has simulation-only $display/$realtime/static-int debug code in its
 # always_ff; strip those lines into a temp copy so Yosys can read it.
 python3 strip_debug.py "$OLD" old_systolic_array_nodebug.sv

@@ -1,4 +1,4 @@
-// Measures the original garuda/rtl/systolic_array.sv on one 8x8 tile:
+// Measures the original next_level/legacy/systolic_array_legacy.sv on one 8x8 tile:
 // cycles from first weight beat to result_valid, and how many outputs it produces.
 `timescale 1ns/1ps
 module tb_old_array_cycles;

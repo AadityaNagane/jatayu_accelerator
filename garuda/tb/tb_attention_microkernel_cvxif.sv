@@ -6,7 +6,7 @@
 //
 // NOTE: This testbench may not compile with Icarus Verilog due to limitations
 // with parameter array initialization in packages. It is recommended to use
-// Verilator or another SystemVerilog-compliant simulator for this testbench.
+// a SystemVerilog-compliant simulator such as Verilator for this testbench.
 // The standalone microkernel engine can be tested with tb_attention_microkernel_latency.sv
 // which works with Icarus.
 //
@@ -29,7 +29,6 @@ module tb_attention_microkernel_cvxif;
   typedef logic [4:0] cvxif_id_t;
   
   typedef struct packed {
-    logic valid;
     logic [XLEN-1:0] instr;
     cvxif_hartid_t hartid;
     cvxif_id_t id;
@@ -43,16 +42,15 @@ module tb_attention_microkernel_cvxif;
   
   typedef struct packed {
     logic [1:0] rs_valid;
-    cvxif_reg_t rs [1:0];
+    logic [1:0][XLEN-1:0] rs;
   } cvxif_register_t;
   
   typedef struct packed {
-    logic valid;
+    cvxif_hartid_t hartid;
+    cvxif_id_t id;
     cvxif_reg_t data;
     cvxif_rd_t rd;
     logic we;
-    cvxif_hartid_t hartid;
-    cvxif_id_t id;
   } cvxif_result_t;
   
   typedef struct packed {
@@ -105,7 +103,7 @@ module tb_attention_microkernel_cvxif;
     acc = 0;
     for (i = 0; i < K_WORDS; i++) begin
       for (j = 0; j < WORD_ELEMS; j++) begin
-        acc = acc + ($signed(q_words[i][8*j+7:8*j]) * $signed(k_words[i][8*j+7:8*j]));
+        acc = acc + ($signed(q_words[i][8*j +: 8]) * $signed(k_words[i][8*j +: 8]));
       end
     end
     return acc;
@@ -143,31 +141,33 @@ module tb_attention_microkernel_cvxif;
       input cvxif_hartid_t hartid,
       input cvxif_id_t id
   );
+    // Registers go out with the request: the decoder holds issue_ready low until they are
+    // valid, so waiting for ready first deadlocks. Inputs change at negedge to avoid races.
+    @(negedge clk);
     cvxif_req.issue_req.instr = instr;
     cvxif_req.issue_req.hartid = hartid;
     cvxif_req.issue_req.id = id;
     cvxif_req.issue_valid = 1'b1;
-    
-    // Wait for ready
-    @(posedge clk);
-    while (!cvxif_resp.issue_ready) @(posedge clk);
-    
-    // Provide register values if needed
-    if (cvxif_resp.issue_resp.register_read[0] || cvxif_resp.issue_resp.register_read[1]) begin
-      cvxif_req.register_valid = 1'b1;
-      cvxif_req.register.rs_valid[0] = 1'b1;
-      cvxif_req.register.rs_valid[1] = 1'b1;
-      cvxif_req.register.rs[0] = rs1_val;
-      cvxif_req.register.rs[1] = rs2_val;
-    end else begin
-      cvxif_req.register_valid = 1'b0;
-    end
-    
-    @(posedge clk);
+    cvxif_req.register_valid = 1'b1;
+    cvxif_req.register.rs_valid[0] = 1'b1;
+    cvxif_req.register.rs_valid[1] = 1'b1;
+    cvxif_req.register.rs[0] = rs1_val;
+    cvxif_req.register.rs[1] = rs2_val;
+
+    #1;
+    while (!cvxif_resp.issue_ready) @(negedge clk);
+    @(negedge clk);
     cvxif_req.issue_valid = 1'b0;
     cvxif_req.register_valid = 1'b0;
   endtask
   
+  // Watchdog: a hang here must fail, not stall CI.
+  initial begin
+    #5ms;
+    $display("[FAIL] watchdog expired");
+    $fatal(1, "watchdog");
+  end
+
   // Task: Wait for result
   task wait_for_result(output cvxif_result_t result);
     while (!cvxif_resp.result_valid) @(posedge clk);
@@ -182,6 +182,7 @@ module tb_attention_microkernel_cvxif;
     integer cycles_start, cycles_end;
     integer latency;
     integer pass_cnt, fail_cnt;
+    integer expected_scaled;
     
     pass_cnt = 0;
     fail_cnt = 0;
@@ -213,7 +214,7 @@ module tb_attention_microkernel_cvxif;
     $display("Test %0d: ATT_DOT_SETUP", test_num);
     // rs1[7:0] = K, rs1[11:8] = shift, rs2[15:0] = scale
     issue_instr(
-        .instr(32'b0000111_00000_00000_000_00000_1111011 | (K_ELEMS << 7) | (4'd1 << 15)),  // K=128, shift=1
+        .instr(32'b0000111_00000_00000_000_00000_1111011),  // K=128, shift=1
         .rs1_val({20'h0, 4'd1, K_ELEMS[7:0]}),  // shift=1, K=128
         .rs2_val(16'h0100),  // scale=1.0 in Q8.8
         .hartid(0),
@@ -248,7 +249,7 @@ module tb_attention_microkernel_cvxif;
     $display("  Result: %0d (expected: %0d)", $signed(result.data), expected_result);
     $display("  Latency: %0d cycles", latency);
     
-    if ($signed(result.data) == expected_result && result.valid && result.we) begin
+    if ($signed(result.data) == expected_result && result.we) begin
       $display("  PASS\n");
       pass_cnt++;
     end else begin
@@ -289,7 +290,6 @@ module tb_attention_microkernel_cvxif;
     latency = cycles_end - cycles_start;
     
     // Expected: (dot * 2.0) >> (8 + 2) = (dot * 512) >> 10 = dot >> 1
-    integer expected_scaled;
     expected_scaled = expected_result >> 1;
     
     $display("  Result: %0d (expected scaled: %0d)", $signed(result.data), expected_scaled);
@@ -298,7 +298,7 @@ module tb_attention_microkernel_cvxif;
     // Allow some tolerance for fixed-point rounding
     if (($signed(result.data) >= expected_scaled - 1) && 
         ($signed(result.data) <= expected_scaled + 1) &&
-        result.valid && result.we) begin
+        result.we) begin
       $display("  PASS (within tolerance)\n");
       pass_cnt++;
     end else begin
@@ -308,7 +308,9 @@ module tb_attention_microkernel_cvxif;
     
     // Summary
     $display("========================================");
-    $display("Test Summary: %0d passed, %0d failed", pass_cnt, fail_cnt);
+    $display("Test Summary");
+    $display("Passed: %0d  Failed: %0d", pass_cnt, fail_cnt);
+    if (fail_cnt != 0) $display("SOME TESTS FAILED!");
     $display("========================================");
     
     #100;

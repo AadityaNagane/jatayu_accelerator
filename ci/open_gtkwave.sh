@@ -49,7 +49,8 @@ case "$TB_NAME" in
     run_tb "$TB_NAME" \
       "garuda/tb/tb_systolic_array.sv" \
       "garuda/rtl/systolic_array.sv" \
-      "garuda/rtl/systolic_pe.sv"
+      "garuda/rtl/systolic_pe_os.sv" \
+      "garuda/rtl/systolic_array_os.sv"
     ;;
   tb_multi_issue_rename_integration)
     run_tb "$TB_NAME" \

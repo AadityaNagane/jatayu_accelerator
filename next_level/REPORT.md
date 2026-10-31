@@ -8,7 +8,7 @@ Run everything with:
 cd next_level && ./run_all.sh
 ```
 
-Expected: `10 passed, 0 failed`, plus the old-array measurement and the model tables.
+Expected: `11 passed, 0 failed`, plus the old-array measurement and the model tables.
 
 ![Old vs new array](docs/diagrams/01_old_vs_new_array.svg)
 
@@ -105,7 +105,21 @@ Once GEMV mode is in, more lanes buy nothing unless DRAM gets faster. That's why
 - `tb_systolic_array_compat`: 5 random tiles through the old handshake, 320 tile outputs + 40 result_row outputs bit-exact.
 - The existing `tb_matmul_ctrl_fsm` and `tb_matmul_gelu_sandwich` (CVXIF issue/response through the full coprocessor) pass 14/14 each with the new array, the same as with the old one. Those two testbenches only check the protocol (busy, IDs, writeback strobes), not computed values, which is why the adapter has its own value test.
 
-Still to do for step 1: switch the CI file lists from `garuda/rtl/systolic_array.sv` to the three new files, widen MATMUL_CTRL DRAIN to read out all 64 results, and add a GEMV sub-op.
+## 5c. Migration finished (2026-10-31)
+
+`garuda/rtl/systolic_array.sv` is now the real array. The old one moved to `next_level/legacy/systolic_array_legacy.sv`, kept only for the cycle measurement. `MM_DRAIN` takes an index in rs1 (r*8 + c) and reads any of the 64 results. Out-of-range indices read 0.
+
+`tb_matmul_drain64` checks 1,584 reads over 24 tiles through CVXIF against a golden model, including saturated operands. Reversing the index in the RTL makes it fail, so the test can see this class of error.
+
+Bugs this work found:
+
+1. `MM_RUN` declared `register_read = 3'b010` (rs2) but takes its activation from rs1, so the activation input was always 0. Now `3'b001`. No earlier test checked data values through this path.
+2. The "+1 accumulation offset" recorded in `tb_systolic_array` never existed. The testbench changed inputs on the sampling clock edge, so Verilator captured the next column, and the expected values had been shifted to match. Inputs now change at negedge and the `+1` is gone. Both simulators return the correct 0 to 7.
+3. `tb_multi_issue_rename_integration` had the same race and failed 3 of 11 checks on Verilator. That stopped `ci/run_verilator_sims.sh`, so `tb_attention_microkernel_cvxif`, `tb_matmul_ctrl_fsm`, `tb_norm_act_ctrl` and `tb_matmul_gelu_sandwich` were not reached in that nightly run.
+
+`tb_attention_microkernel_cvxif` had never compiled. Fixing it took struct, syntax and timing repairs plus two protocol fixes: registers must arrive with the request, because the decoder holds `issue_ready` low until they are valid, and the SETUP instruction must not carry K in its encoding, because that overwrote `funct3`. It now passes 3 of 3 with assertions on, and dropping one byte from the dot product makes CI fail. A complete K=128 dot product over CVXIF measures 97 cycles from first issue to result in this testbench, including operand staging, against the 34-cycle engine-only figure.
+
+The UVM suites were not rerun on the new array.
 
 ## 6. Where this goes next
 
