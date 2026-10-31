@@ -1,3 +1,5 @@
+> **Historical document.** Written during development and not updated since. Its performance, accuracy, test and readiness figures may be wrong or superseded, and some were never measured. See [README.md](../../README.md) for the current status and [next_level/REPORT.md](../../next_level/REPORT.md) for the measurements.
+
 # Phase 5: Full Qwen 2.5 Inference Engine (Grand Finale)
 
 **Status:** ✅ COMPLETE & JUDGE-READY  
