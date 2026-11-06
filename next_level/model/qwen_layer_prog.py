@@ -109,12 +109,14 @@ def main():
     ap.add_argument("--ffn", type=int, default=4864)
     ap.add_argument("--pos", type=int, default=100)
     ap.add_argument("--seed", type=int, default=3)
+    ap.add_argument("--wbits", type=int, choices=[8, 4], default=8,
+                    help="projection weights: 8 = 64-lane INT8 jobs, 4 = 128-lane INT4 jobs (v2 only)")
     ap.add_argument("--schedule", choices=["v1", "v2"], default="v2",
                     help="v1: blocking GEMV, scales written by V_WR. v2: queued GEMV, scales in epilogue rows")
     args = ap.parse_args()
     d, nh, nkv, hd, ffn, pos = args.d, args.heads, args.kv_heads, 64, args.ffn, args.pos
     T = pos + 1
-    assert d % LANES == 0 and ffn % LANES == 0 and T <= 512
+    assert d % 128 == 0 and ffn % 128 == 0 and T <= 512
     rng = np.random.default_rng(args.seed)
     P = Prog()
 
@@ -125,17 +127,29 @@ def main():
     KST, VST = 0x10_0000, 0x10_0000             # per KV head
 
     v2 = args.schedule == "v2"
-    EPI = 8 if v2 else 0                         # epilogue rows per chunk: 64 scales + 64 biases
+    assert v2 or args.wbits == 8
+    W4 = args.wbits == 4
+    CL = 128 if W4 else 64                       # output channels per GEMV job
+    EPI = 16 if v2 else 0                        # epilogue rows: 128 scale words, then 128 bias words
 
     def wmat(base, k, n):
-        """Int8 weights W[k][n] as 64-lane chunks of K rows (plus EPI epilogue rows in v2)."""
+        """Weights W[k][n] as CL-lane chunks of K 64-byte rows (plus EPI epilogue rows in v2).
+        INT4: lane 2m is the low nibble of byte m, lane 2m+1 the high nibble, both signed."""
         m = np.zeros((k, n), dtype=np.int64)
-        for j in range(n // LANES):
-            m[:, j * LANES:(j + 1) * LANES] = mem_bytes(base + j * (k + EPI) * LANES, k * LANES).reshape(k, LANES)
+        for j in range(n // CL):
+            rows = mem_bytes(base + j * (k + EPI) * LANES, k * LANES).reshape(k, LANES)
+            if W4:
+                u = rows & 0xFF
+                lo, hi = u & 0xF, u >> 4
+                lo, hi = lo - ((lo & 8) << 1), hi - ((hi & 8) << 1)
+                rows = np.stack([lo, hi], axis=2).reshape(k, 2 * LANES)
+            m[:, j * CL:(j + 1) * CL] = rows
         return m
 
+    WSTD = 4.6 if W4 else 74.0                   # std of a uniform INT4 / INT8 weight
+
     def wscale(k, n, out_std):
-        return rng.uniform(0.5, 1.5, n) * out_std / (74.0 * math.sqrt(k))
+        return rng.uniform(0.5, 1.5, n) * out_std / (WSTD * math.sqrt(k))
 
     Wq, Wk, Wv, Wo = wmat(WQ, d, nh * hd), wmat(WK, d, nkv * hd), wmat(WV, d, nkv * hd), wmat(WO, nh * hd, d)
     Wg, Wu, Wd = wmat(WG, d, ffn), wmat(WU, d, ffn), wmat(WD, ffn, d)
@@ -150,16 +164,18 @@ def main():
         return [int(v) for v in (np.array(x8, dtype=np.int64) @ Wm)]
 
     def pipe(jobs):
-        """jobs: (address, K, epilogue rows, post) where post() emits the ops that use the result.
+        """jobs: (address, K, epilogue rows, post[, int4]) where post() emits the ops that use the result.
         v1 runs each job and waits. v2 queues job i+1 before running job i's post ops, so the
         DMA fetches the next chunk while the vector unit works and the engine computes."""
+        def rs2(job):
+            return job[1] | (job[2] << 16) | ((job[4] if len(job) > 4 else 0) << 21)
         if not v2:
-            for a, kk, e, post in jobs:
-                P.op(F7_MM, GV_RUN, a, kk | (e << 16), kind=1, expect=0)
-                post()
+            for job in jobs:
+                P.op(F7_MM, GV_RUN, job[0], rs2(job), kind=1, expect=0)
+                job[3]()
             return
-        for i, (a, kk, e, post) in enumerate(jobs):
-            P.op(F7_MM, GV_RUN, a, kk | (e << 16) | (1 << 31), kind=1, expect=0)
+        for i, job in enumerate(jobs):
+            P.op(F7_MM, GV_RUN, job[0], rs2(job) | (1 << 31), kind=1, expect=0)
             if i:
                 jobs[i - 1][3]()
         P.op(F7_MM, GV_RUN, 0, 1 << 30, kind=1, expect=0)      # wait for the last job
@@ -183,37 +199,38 @@ def main():
         return s, G.quant8(vals_q16, [m] * n, 30)
 
     def chunk_job(base, k, j, y, scale, sh, bias, dst, out, extra=None):
-        """One 64-lane chunk: GEMV, then dequantise (+bias) into dst. Returns a pipe() job."""
-        sl = slice(j * LANES, (j + 1) * LANES)
+        """One CL-lane chunk: GEMV, then dequantise (+bias) into dst. Returns a pipe() job."""
+        sl = slice(j * CL, (j + 1) * CL)
         sc = [int(round(v * 2 ** sh)) for v in scale[sl]]
-        bb = [q16(v) for v in bias[sl]] if bias is not None else [0] * LANES
+        bb = [q16(v) for v in bias[sl]] if bias is not None else [0] * CL
         addr = base + j * (k + EPI) * LANES
         if v2:
-            P.preload(addr + k * LANES, sc + bb)
+            pad = [0] * (128 - CL)
+            P.preload(addr + k * LANES, sc + pad + bb + pad)
 
         def post():
             if v2:
-                P.run(G.OP_DEQ, LANES, dst=dst, shift=sh)
+                P.run(G.OP_DEQ, CL, dst=dst, shift=sh)
                 out[j] = G.deq(y[sl], sc, bb, sh)
             else:
                 P.wr(SCL, sc)
-                P.run(G.OP_MUL, LANES, a=0, b=SCL, dst=dst, shift=sh, a_gemv=1)
+                P.run(G.OP_MUL, CL, a=0, b=SCL, dst=dst, shift=sh, a_gemv=1)
                 part = G.vmul(y[sl], sc, sh)
                 if bias is not None:
                     P.wr(BIAS, bb)
-                    P.run(G.OP_ADD, LANES, a=dst, b=BIAS, dst=dst)
+                    P.run(G.OP_ADD, CL, a=dst, b=BIAS, dst=dst)
                     part = G.vadd(part, bb)
                 out[j] = part
             if extra:
                 extra()
-        return (addr, k, EPI, post)
+        return (addr, k, EPI, post, int(W4))
 
     def proj_jobs(x8, s_x, Wm, base, s_w, bias, dst, out):
         k, n = Wm.shape
         y = gemv_int(x8, Wm)
         scale = [s_x * s_w[i] * ONE for i in range(n)]
         sh = scale_shift(scale)
-        return [chunk_job(base, k, j, y, scale, sh, bias, dst + j * LANES, out) for j in range(n // LANES)]
+        return [chunk_job(base, k, j, y, scale, sh, bias, dst + j * CL, out) for j in range(n // CL)]
 
     def flat(chunks):
         return [v for c in chunks for v in c]
@@ -223,7 +240,7 @@ def main():
 
     P.phase("q, k, v projections")
     s_xn, xn8 = quant_to_x(xn, XN, d)
-    qo, ko, vo = [None] * (nh * hd // LANES), [None] * (nkv * hd // LANES), [None] * (nkv * hd // LANES)
+    qo, ko, vo = [None] * (nh * hd // CL), [None] * (nkv * hd // CL), [None] * (nkv * hd // CL)
     pipe(proj_jobs(xn8, s_xn, Wq, WQ, sq, bq, Q, qo) + proj_jobs(xn8, s_xn, Wk, WK, sk, bk, K, ko)
          + proj_jobs(xn8, s_xn, Wv, WV, sv, bv, V, vo))
     q, k, v = flat(qo), flat(ko), flat(vo)
@@ -308,7 +325,7 @@ def main():
 
     P.phase("o projection and residual")
     s_a, a8 = quant_to_x(att, O, nh * hd)
-    oo = [None] * (d // LANES)
+    oo = [None] * (d // CL)
     pipe(proj_jobs(a8, s_a, Wo, WO, so, None, ATT, oo))
     P.run(G.OP_ADD, d, a=X, b=ATT, dst=X)
     x = G.vadd(x, flat(oo))
@@ -322,16 +339,16 @@ def main():
     scg = [s_x2 * sg[i] * ONE for i in range(ffn)]
     scu = [s_x2 * su[i] * ONE for i in range(ffn)]
     shg, shu = scale_shift(scg), scale_shift(scu)
-    nch = ffn // LANES
+    nch = ffn // CL
     gto, upo, hch = [None] * nch, [None] * nch, [None] * nch
     jobs = []
     for j in range(nch):
         def silu_g(j=j):
-            P.run(G.OP_SILU, LANES, a=GT, dst=GT)
+            P.run(G.OP_SILU, CL, a=GT, dst=GT)
             gto[j] = [G.silu(t) for t in gto[j]]
 
         def mul_gu(j=j):
-            P.run(G.OP_MUL, LANES, a=GT, b=UP, dst=H + j * LANES, shift=16)
+            P.run(G.OP_MUL, CL, a=GT, b=UP, dst=H + j * CL, shift=16)
             hch[j] = G.vmul(gto[j], upo[j], 16)
         jobs.append(chunk_job(WG, d, j, yg, scg, shg, None, GT, gto, silu_g))
         jobs.append(chunk_job(WU, d, j, yu, scu, shu, None, UP, upo, mul_gu))
@@ -341,7 +358,7 @@ def main():
 
     P.phase("ffn down and residual")
     s_h, h8 = quant_to_x(hval, H, ffn)
-    do = [None] * (d // LANES)
+    do = [None] * (d // CL)
     pipe(proj_jobs(h8, s_h, Wd, WD, sd, None, ATT, do))
     P.run(G.OP_ADD, d, a=X, b=ATT, dst=X)
     x = G.vadd(x, flat(do))
@@ -395,9 +412,9 @@ def main():
         f.write("\n".join(f"{w:08x}" for w in P.words) + "\n")
     with open(os.path.join(args.out, "phases.txt"), "w") as f:
         f.write("\n".join(P.phases) + "\n")
-    summary = (f"schedule {args.schedule}, layer d={d} heads={nh}/{nkv} ffn={ffn} pos={pos}: {P.n_issue} instructions, "
+    summary = (f"schedule {args.schedule} INT{args.wbits}, layer d={d} heads={nh}/{nkv} ffn={ffn} pos={pos}: {P.n_issue} instructions, "
                f"{len(x)} output words\n"
-               f"fixed point vs float (same INT8 weights): |out-ref|/|ref-in| = {err / delta:.3e}, "
+               f"fixed point vs float (same quantised weights): |out-ref|/|ref-in| = {err / delta:.3e}, "
                f"cosine(layer update) = {float(np.dot(xo - x_in, xf - x_in) / (np.linalg.norm(xo - x_in) * delta)):.6f}")
     with open(os.path.join(args.out, "summary.txt"), "w") as f:
         f.write(summary + "\n")

@@ -21,6 +21,7 @@ module gemv_stream_top #(
     parameter int MAX_OUT    = 8,
     parameter int FIFO_DEPTH = 128,
     parameter int X_DEPTH    = 8192,
+    parameter bit PS         = 0,                  // precision-scalable engine, see gemv_engine
     localparam int EPI_W     = 2 * LANES * 32        // scales + biases
 ) (
     input  logic                     clk_i,
@@ -32,7 +33,8 @@ module gemv_stream_top #(
     input  logic                     start_i,
     input  logic [ADDR_W-1:0]        base_addr_i,
     input  logic [KW-1:0]            k_len_i,
-    input  logic [3:0]               epi_rows_i = '0,
+    input  logic [4:0]               epi_rows_i = '0,
+    input  logic                     int4_i = 1'b0,   // PS: this job's weights are INT4
     input  logic                     commit_i = 1'b1,
     output logic                     can_start_o,
     output logic [1:0]               outstanding_o,   // accepted jobs not yet committed
@@ -65,7 +67,8 @@ module gemv_stream_top #(
 
   // descriptor queue: [0] is the job whose rows are being consumed
   logic [KW-1:0] dk_q [2];
-  logic [3:0]    de_q [2];
+  logic [4:0]    de_q [2];
+  logic          di_q [2];
   logic [1:0]    cnt_q;
   logic [KW-1:0] rc_q;            // rows of job 0 consumed so far
   logic          eng_started_q, eng_fin_q, refused_q, ready_d_q;
@@ -100,7 +103,7 @@ module gemv_stream_top #(
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
       cnt_q <= 0; rc_q <= 0; eng_started_q <= 0; eng_fin_q <= 0; refused_q <= 0; ready_d_q <= 0;
-      dk_q[0] <= 0; dk_q[1] <= 0; de_q[0] <= 0; de_q[1] <= 0;
+      dk_q[0] <= 0; dk_q[1] <= 0; de_q[0] <= 0; de_q[1] <= 0; di_q[0] <= 0; di_q[1] <= 0;
       epi_q <= '0; y_hold_o <= '0; epi_hold_o <= '0; done_o <= 1'b0;
     end else begin
       ready_d_q <= finished;
@@ -118,15 +121,15 @@ module gemv_stream_top #(
       if (commit) begin
         y_hold_o <= y_o; epi_hold_o <= epi_q;
         rc_q <= 0; eng_started_q <= 0; eng_fin_q <= 0;
-        dk_q[0] <= dk_q[1]; de_q[0] <= de_q[1];
+        dk_q[0] <= dk_q[1]; de_q[0] <= de_q[1]; di_q[0] <= di_q[1];
       end
       // enqueue (slot depends on whether a commit frees slot 0 this cycle)
       if (accept) begin
         if (commit) begin
-          if (cnt_q == 2) begin dk_q[1] <= k_len_i; de_q[1] <= epi_rows_i; end
-          else            begin dk_q[0] <= k_len_i; de_q[0] <= epi_rows_i; end
+          if (cnt_q == 2) begin dk_q[1] <= k_len_i; de_q[1] <= epi_rows_i; di_q[1] <= int4_i; end
+          else            begin dk_q[0] <= k_len_i; de_q[0] <= epi_rows_i; di_q[0] <= int4_i; end
         end else begin
-          dk_q[cnt_q[0]] <= k_len_i; de_q[cnt_q[0]] <= epi_rows_i;
+          dk_q[cnt_q[0]] <= k_len_i; de_q[cnt_q[0]] <= epi_rows_i; di_q[cnt_q[0]] <= int4_i;
         end
       end
       cnt_q <= cnt_q + 2'(accept) - 2'(commit);
@@ -142,8 +145,8 @@ module gemv_stream_top #(
     .out_valid_o(valid), .out_ready_i(take_eng || take_epi), .out_row_o(row),
     .perf_busy_cycles_o, .perf_starved_cycles_o);
 
-  gemv_engine #(.LANES(LANES), .WBITS(WBITS), .AW(AW), .KW(KW)) u_gemv (
-    .clk_i, .rst_ni, .start_i(eng_go), .k_len_i(dk_q[0]), .busy_o(gemv_busy), .done_o(gemv_done),
+  gemv_engine #(.LANES(LANES), .WBITS(WBITS), .AW(AW), .KW(KW), .PS(PS)) u_gemv (
+    .clk_i, .rst_ni, .start_i(eng_go), .k_len_i(dk_q[0]), .int4_i(di_q[0]), .busy_o(gemv_busy), .done_o(gemv_done),
     .in_valid_i(valid && in_k && eng_started_q && !hold_i), .in_ready_o(gemv_ready),
     .x_i($signed(x_byte)), .w_i(row), .y_o, .perf_busy_cycles_o(gemv_perf));
 endmodule

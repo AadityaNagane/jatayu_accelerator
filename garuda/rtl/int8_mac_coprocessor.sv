@@ -6,8 +6,11 @@ module int8_mac_coprocessor
 #(
     parameter  int unsigned NrRgprPorts         = 2,
     parameter  int unsigned XLEN                = 32,
-    parameter  int unsigned GV_LANES            = 64,
-    parameter  int unsigned GV_WBITS            = 8,
+    // GEMV: 128 accumulators with precision-scalable lanes. A job runs as 128 INT4 lanes
+    // (MM_GV_RUN rs2[21] = 1) or as 64 INT8 lanes (default) on the same 512-bit rows.
+    parameter  int unsigned GV_LANES            = 128,
+    parameter  int unsigned GV_WBITS            = 4,
+    parameter  bit          GV_PS               = 1,
     parameter  int unsigned GV_AXI_DW           = 512,
     parameter  int unsigned GV_ADDR_W           = 40,
     parameter  int unsigned GV_X_DEPTH          = 8192,  // largest K
@@ -462,7 +465,7 @@ module int8_mac_coprocessor
   // Weight-streaming GEMV for batch-1 decode.
   gemv_stream_top #(
     .LANES(GV_LANES), .WBITS(GV_WBITS), .AW(SA_AW), .AXI_DW(GV_AXI_DW),
-    .ADDR_W(GV_ADDR_W), .X_DEPTH(GV_X_DEPTH)
+    .ADDR_W(GV_ADDR_W), .X_DEPTH(GV_X_DEPTH), .PS(GV_PS)
   ) i_gemv (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
@@ -473,7 +476,8 @@ module int8_mac_coprocessor
     .start_i(gv_start),
     .base_addr_i(GV_ADDR_W'(registers[0])),
     .k_len_i(registers[1][15:0]),
-    .epi_rows_i(registers[1][19:16]),
+    .epi_rows_i(registers[1][20:16]),
+    .int4_i(registers[1][21]),
     .commit_i(gv_commit),
     .can_start_o(gv_can_start),
     .outstanding_o(gv_outstanding),
@@ -802,7 +806,8 @@ module int8_mac_coprocessor
             end
 
             MM_GV_RUN: begin
-              // rs1 = weight address, rs2 = {async[31], wait_only[30], epilogue rows[19:16], K[15:0]}.
+              // rs1 = weight address,
+              // rs2 = {async[31], wait_only[30], int4[21], epilogue rows[20:16], K[15:0]}.
               // A run queues the job, then returns once every older job is committed to the
               // hold registers: async keeps the new job running in the background, sync
               // (async = 0) also waits for the new job. wait_only queues nothing.
