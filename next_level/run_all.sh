@@ -53,6 +53,11 @@ for tb in tb_matmul_ctrl_fsm tb_matmul_gelu_sandwich; do
   if grep -q '\[PASS\]' build/integ_$tb.log && ! grep -q '\[FAIL\]' build/integ_$tb.log; then
     echo "PASS  $tb on coprocessor with new array"; pass=$((pass+1)); else echo "FAIL  $tb"; fail=$((fail+1)); fi
 done
+VPU="../garuda/rtl/vpu_lut_pkg.sv ../garuda/rtl/vpu.sv tb/tb_vpu.sv"
+python3 model/vpu_golden.py --vectors build/vpu_vec > /dev/null
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_vpu -Mdir build/vpu $VPU > /dev/null 2>&1 \
+  && ./build/vpu/Vtb_vpu > build/vpu.log 2>&1; check "vector unit, bit-exact vs golden (Verilator)" build/vpu.log
+iverilog -g2012 -o build/vpu.vvp $VPU 2>/dev/null && vvp -n build/vpu.vvp > build/vpu_iv.log 2>&1; check "vector unit, bit-exact vs golden (Icarus)" build/vpu_iv.log
 iverilog -g2012 -o build/old.vvp legacy/systolic_array_legacy.sv tb/tb_old_array_cycles.sv 2>/dev/null \
   && vvp -n build/old.vvp | grep OLD_ARRAY
 python3 model/perf_model.py --md model/perf_results.md --json model/perf_results.json > /dev/null && echo "perf model -> model/perf_results.md"
