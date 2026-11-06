@@ -13,18 +13,18 @@ known to cost accuracy on real LLMs. Not measured here: the weights are random.
 
 | Context | Schedule | Weights | Memory | Layer cycles (measured) | Instructions | Weight+KV beats | Bus busy | Bit-exact |
 |---|---|---|---|---|---|---|---|---|
-| 101 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 352,562 | 19,158 | 236,166 | 67% | yes |
-| 101 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 992,092 | 19,158 | 236,166 | 88% | yes |
-| 101 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 275,871 | 5,312 | 239,334 | 87% | yes |
-| 101 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 923,437 | 5,312 | 239,334 | 96% | yes |
-| 101 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 157,929 | 4,688 | 121,270 | 77% | yes |
-| 101 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 484,153 | 4,688 | 121,270 | 93% | yes |
-| 501 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 402,122 | 19,494 | 247,142 | 61% | yes |
-| 501 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 1,071,673 | 19,494 | 247,142 | 85% | yes |
-| 501 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 314,805 | 5,648 | 250,310 | 80% | yes |
-| 501 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 987,045 | 5,648 | 250,310 | 94% | yes |
-| 501 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 196,863 | 5,024 | 132,246 | 67% | yes |
-| 501 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 547,514 | 5,024 | 132,246 | 89% | yes |
+| 101 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 355,276 | 19,158 | 236,166 | 66% | yes |
+| 101 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 994,806 | 19,158 | 236,166 | 88% | yes |
+| 101 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 276,558 | 5,312 | 239,334 | 87% | yes |
+| 101 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 924,054 | 5,312 | 239,334 | 96% | yes |
+| 101 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 158,616 | 4,688 | 121,270 | 76% | yes |
+| 101 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 484,770 | 4,688 | 121,270 | 93% | yes |
+| 501 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 405,340 | 19,494 | 247,142 | 61% | yes |
+| 501 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 1,074,891 | 19,494 | 247,142 | 85% | yes |
+| 501 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 315,744 | 5,648 | 250,310 | 79% | yes |
+| 501 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 987,679 | 5,648 | 250,310 | 94% | yes |
+| 501 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 197,802 | 5,024 | 132,246 | 67% | yes |
+| 501 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 548,141 | 5,024 | 132,246 | 89% | yes |
 
 Bus busy = beats / (cycles x beat rate), so 100% means the layer ran at the memory bound.
 
@@ -37,32 +37,32 @@ include the test's own input load and read back (about 3,600 cycles).
 
 | Context | Schedule | Weights | Memory | ms/token | tok/s |
 |---|---|---|---|---|---|
-| 101 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 10.6 | 94.4 |
-| 101 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 31.7 | 31.6 |
-| 101 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 8.7 | 114.3 |
-| 101 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 30.0 | 33.3 |
-| 101 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 4.9 | 206.0 |
-| 101 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 15.6 | 64.3 |
-| 501 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 11.8 | 84.9 |
-| 501 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 33.6 | 29.8 |
-| 501 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 9.7 | 103.3 |
+| 101 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 10.7 | 93.9 |
+| 101 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 31.8 | 31.5 |
+| 101 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 8.8 | 114.1 |
+| 101 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 30.1 | 33.3 |
+| 101 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 4.9 | 205.3 |
+| 101 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 15.6 | 64.2 |
+| 501 | v1 | INT8 | 64 B/cycle (on-chip or HBM class) | 11.9 | 84.4 |
+| 501 | v1 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 33.7 | 29.7 |
+| 501 | v2 | INT8 | 64 B/cycle (on-chip or HBM class) | 9.7 | 103.0 |
 | 501 | v2 | INT8 | about 17 GB/s at 1 GHz (LPDDR4x) | 31.6 | 31.7 |
-| 501 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 5.8 | 172.8 |
-| 501 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 17.1 | 58.6 |
+| 501 | v2 | INT4 | 64 B/cycle (on-chip or HBM class) | 5.8 | 172.1 |
+| 501 | v2 | INT4 | about 17 GB/s at 1 GHz (LPDDR4x) | 17.1 | 58.5 |
 
 ## Phase breakdown, context 101, v2, 64 B/cycle
 
 | Phase | INT8 cycles | INT4 cycles |
 |---|---|---|
 | load input and gamma | 1,792 | 1,792 |
-| rmsnorm 1 | 3,652 | 3,652 |
-| q, k, v projections | 17,557 | 9,395 |
-| rope and kv-cache append | 1,532 | 1,532 |
-| attention, 14 heads | 16,654 | 16,654 |
-| o projection and residual | 14,812 | 8,478 |
-| rmsnorm 2 | 3,644 | 3,644 |
-| ffn gate, up, silu | 140,112 | 70,776 |
-| ffn down and residual | 74,324 | 40,214 |
+| rmsnorm 1 | 3,664 | 3,664 |
+| q, k, v projections | 17,567 | 9,405 |
+| rope and kv-cache append | 1,552 | 1,552 |
+| attention, 14 heads | 17,242 | 17,242 |
+| o projection and residual | 14,827 | 8,493 |
+| rmsnorm 2 | 3,656 | 3,656 |
+| ffn gate, up, silu | 140,127 | 70,791 |
+| ffn down and residual | 74,339 | 40,229 |
 | read back | 1,792 | 1,792 |
 
 Fixed point vs float with the same quantised weights (generator, seed 3). The weights

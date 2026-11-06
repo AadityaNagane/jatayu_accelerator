@@ -2,23 +2,25 @@
 
 JATAYU is a research prototype of an INT8 and INT4 accelerator for LLM inference, attached to a RISC-V CVA6 core through the CVXIF coprocessor interface. It extends [Garuda](https://github.com/certainly-param/garuda-accelerator). The target model is Qwen2.5-0.5B.
 
-It has only been run in simulation. It has not run on an FPGA or in silicon, and it has not run a real model.
+It has only been run in simulation. It has not run on an FPGA or in silicon, and it has not run a real model. One full Qwen2.5-0.5B decoder layer, at the real dimensions but with random weights, runs through CVXIF in simulation and matches a bit-exact golden model.
 
 ## Status
 
 Working and tested in simulation:
 
 - A real 8x8 output-stationary systolic array, reachable through `MATMUL_CTRL`. All 64 results can be read back.
-- A 64-lane GEMV engine with an AXI4 weight-stream DMA, reachable through three new instructions.
+- A GEMV engine with 128 accumulators: each job runs as 128 INT4 lanes or 64 INT8 lanes on the same 512-bit weight rows. An AXI4 weight-stream DMA queues two jobs, so the next chunk is fetched while the current one finishes. Per-channel scales and biases ride in the weight stream.
+- A vector unit (`VEC` instructions) with RMSNorm, SiLU, softmax, RoPE, add, multiply, INT8 quantise and fused dequantise. It reads GEMV results and writes the GEMV input buffer directly.
+- One Qwen2.5-0.5B decoder layer (GQA attention with a KV cache in memory, SwiGLU FFN) run as a CVXIF program, checked bit-exact against `next_level/model`. See `next_level/model/layer_results.md`.
 - An INT8 dot-product attention microkernel, reachable through CVXIF.
 - GELU ROM, layer norm operations, KV cache buffers and DMA engines, tested at block level.
 
 Not done:
 
 - CVA6 is not connected. `cva6/` is an unfetched submodule, and every test drives CVXIF from a testbench.
-- Attention computes one Q.K dot product. There is no softmax, no multiply by V and no grouped-query attention.
-- Qwen2.5 needs SwiGLU/SiLU, RMSNorm and RoPE. The RTL has GELU and layer norm.
-- Vivado synthesis covers only `int8_mac_unit`. There are generic Yosys cell counts for some blocks, but no timing, area or power results.
+- No real weights. The layer test uses hash-generated weights, so accuracy on Qwen is unmeasured. INT4 has per-channel scales only, no group-wise scales.
+- Grouped-query attention streams each KV head once per query head (7 times), not once.
+- Timing is a per-block sky130 estimate with no wires. The scratchpad and FIFOs are flip-flops, not SRAM macros. The full coprocessor has not been timed.
 - The UVM suites have not been rerun since the array was replaced.
 
 ## Measured performance
@@ -37,6 +39,12 @@ All numbers are cycles in simulation. None come from hardware.
 | Attention dot product, engine alone | K=128, no scale | 38 cycles |
 | Attention dot product, engine alone | K=128, with scale | 54 cycles |
 | Attention dot product, through CVXIF | K=128, including operand staging | 101 cycles, 118 with scale |
+| Vector unit, single-pass ops | per element | about 1.05 cycles |
+| Vector unit, RMSNorm / softmax | per element | 2.24 / 3.48 cycles |
+| Qwen2.5-0.5B layer, INT8 weights, context 101 | 64 B/cycle memory | 276,558 cycles |
+| same | about 17 GB/s at 1 GHz | 924,054 cycles (bus busy 96%) |
+| Qwen2.5-0.5B layer, INT4 weights, context 101 | 64 B/cycle memory | 158,616 cycles |
+| same | about 17 GB/s at 1 GHz | 484,770 cycles |
 
 The memory in these tests is a timing model of an AXI slave, not a DRAM controller.
 
@@ -44,14 +52,18 @@ The memory in these tests is a timing model of an AXI slave, not a DRAM controll
 
 Worst logic delay per block in sky130 hd at the typical corner, from Yosys and ABC with no wire load (`next_level/synth/timing_sky130.sh`). Add about 0.5 ns for flip-flop overhead. Routing will cost more, so these rank paths and are not a clock frequency.
 
-| Block | Before pipelining | Now |
-|---|---:|---:|
-| Attention | 7.7 ns | 3.9 ns |
-| GEMV lane, INT8 | 4.5 ns | 2.9 ns |
-| Systolic PE | 4.4 ns | 2.8 ns |
-| Weight-stream DMA | 3.0 ns | 3.0 ns |
+Yosys maps adders as ripple carry by default, which a production flow would not do: a registered 64-bit add estimates 5.7 ns that way and 2.5 ns with Kogge-Stone adders (`ADDER=ks`). Both columns are shown.
 
-The full coprocessor has not been measured, so its slowest path may be elsewhere. Attention operands and the DMA FIFO are built from flip-flops in these numbers. A real design needs SRAM macros for them, so the area is not meaningful yet.
+| Block | Default Yosys adders | Kogge-Stone adders |
+|---|---:|---:|
+| Systolic PE | 2.8 ns (4.4 before pipelining) | 2.1 ns |
+| GEMV lane, INT8 | 2.9 ns (4.5 before) | 2.3 ns |
+| GEMV lane pair, INT4/INT8 | 2.8 ns (3.1 before) | 2.3 ns |
+| Weight-stream DMA | 3.0 ns | 2.6 ns |
+| Attention | 3.9 ns (7.7 before) | 2.6 ns |
+| Vector unit | 7.2 ns (8.6 before) | 4.2 ns |
+
+The vector unit is the slowest block. Its remaining paths are a 49-bit rounding increment and a 32x17 multiply in one stage each. Booth multipliers (`MULT=booth`) did not help. The full coprocessor has not been timed. The scratchpad, attention operands and DMA FIFO are flip-flops in these runs and need SRAM macros, so the areas are not meaningful yet.
 
 ## Estimated tokens per second
 
@@ -66,6 +78,8 @@ These figures are modelled, not measured. `next_level/model/perf_model.py` appli
 
 The 17 GB/s GEMV INT8 estimate agrees with the 17.25 MAC/cycle measurement, which works out to about 35 tok/s for weights alone. A perfect 64 MAC/cycle at 1 GHz would still take 7.72 ms per token, so earlier claims of 4.76 µs per token were wrong by more than three orders of magnitude.
 
+Modelled from the measured layer instead (24 layers plus an LM head streamed at the bus rate, context 101, 17 GB/s at 1 GHz): about 33 tok/s with INT8 weights and 64 tok/s with INT4. The layer cycles include attention, normalisation and all control instructions, issued back to back by the testbench. Real CVA6 issue overhead is not included, and 1 GHz has not been reached.
+
 ## Software model
 
 `garuda/examples/garuda_qwen_inference.c` is a demonstration of the runtime API, not inference. It uses a mock 8-layer model, and its next-token output comes from a hash of the prompt and earlier tokens. The text it prints is not generated by a neural network.
@@ -77,7 +91,7 @@ The 17 GB/s GEMV INT8 estimate agrees with the 17.25 MAC/cycle measurement, whic
 You need Verilator 5, Icarus Verilog 12 or newer, and Python 3. Yosys is optional.
 
 ```bash
-cd next_level && ./run_all.sh          # 16 suites, expected: 16 passed, 0 failed
+cd next_level && ./run_all.sh          # 22 suites, expected: 22 passed, 0 failed
 cd ..
 bash ci/run_verilator_sims.sh          # 8 testbenches
 bash ci/run_iverilog_sims.sh           # 4 testbenches
@@ -94,10 +108,12 @@ These use the `MATMUL_CTRL` opcode group. C encoders are in `garuda/include/garu
 |---|---|---|---|---|
 | `MM_DRAIN` | 100 | result index, r*8 + c | | result |
 | `MM_GV_X` | 101 | 4 activation bytes | word index | |
-| `MM_GV_RUN` | 110 | weight base address, 64-byte aligned | K, at most 8192 | 0 ok, 1 DMA error, 2 K too large |
-| `MM_GV_READ` | 111 | lane | | y[lane] |
+| `MM_GV_RUN` | 110 | weight base address, 64-byte aligned | [15:0] K, [20:16] epilogue rows, [21] INT4, [30] wait only, [31] async | 0 ok, 1 DMA error, 2 K too large |
+| `MM_GV_READ` | 111 | lane | | y[lane] from the hold register |
 
-`MM_GV_RUN` responds when the run finishes, so the coprocessor is busy for the whole run. Weights are read over the `gv_axi_*` port. Reading the 64 results takes 64 instructions.
+A synchronous `MM_GV_RUN` responds when the run finishes. With rs2[31] set it queues the job and responds once the previous job's result is in the hold register, so the next chunk streams while the vector unit works. Weights are read over the `gv_axi_*` port.
+
+The `VEC` group (funct7 `0001101`) drives the vector unit: `V_CFG0` to `V_CFG2` set lengths, addresses, shift, scalars and flags, `V_WR` and `V_RD` access the scratchpad, `V_TAB` loads the RoPE table, `V_RUN` starts an op and `V_PERF` returns its cycle count. The field layout is in the header of `garuda/rtl/vpu.sv`.
 
 ## Layout
 
