@@ -28,8 +28,8 @@ ONE = 1 << 16
 LOG2E_Q16 = 94548                    # round(log2(e) * 2^16)
 
 # Opcodes for V_RUN (rs1[3:0])
-OP_ADD, OP_MUL, OP_SILU, OP_RMS, OP_SOFTMAX, OP_ROPE, OP_QUANT = range(7)
-OP_NAMES = ["add", "mul", "silu", "rmsnorm", "softmax", "rope", "quant8"]
+OP_ADD, OP_MUL, OP_SILU, OP_RMS, OP_SOFTMAX, OP_ROPE, OP_QUANT, OP_DEQ = range(8)
+OP_NAMES = ["add", "mul", "silu", "rmsnorm", "softmax", "rope", "quant8", "deq"]
 
 
 def fl(x):
@@ -131,6 +131,11 @@ def vmul(a, b, sh):
     return [sat32(rnd(x * y, sh)) for x, y in zip(a, b)]
 
 
+def deq(y, s, b, sh):
+    """GEMV result y with per-lane scale s and bias b from the epilogue rows."""
+    return [sat32(sat32(rnd(yi * si, sh)) + bi) for yi, si, bi in zip(y, s, b)]
+
+
 def vadd(a, b):
     return [sat32(x + y) for x, y in zip(a, b)]
 
@@ -173,7 +178,7 @@ class Case:
     """One V_RUN with its initial scratchpad image and expected result."""
 
     def __init__(self, op, n, src_a, src_b, dst, mem, expect, shift=0, scal=0, scal2=0,
-                 a_gemv=False, b_scalar=False, q_to_x=False, hd_log2=0, gy=None, tab=None, name=""):
+                 a_gemv=False, b_scalar=False, q_to_x=False, hd_log2=0, gy=None, tab=None, epi=None, name=""):
         self.__dict__.update(locals())
         del self.__dict__["self"]
 
@@ -256,6 +261,15 @@ def make_cases(seed=1):
         mem = {}; put(mem, 2048, sc)
         cases.append(Case(OP_MUL, n, 0, 2048, 300, mem, vmul(gy[:n], sc, 24), shift=24, a_gemv=True,
                           gy=gy, name=f"dequant GEMV y n={n}"))
+    # fused dequantise + bias from the GEMV epilogue, with saturation in both steps
+    for n, big in ((64, False), (40, True)):
+        gy = [rng.randint(-(1 << 24), 1 << 24) for _ in range(LANES)]
+        if big:
+            gy[:4] = [(1 << 31) - 1, -(1 << 31), 1 << 30, -(1 << 30)]
+        sc = [rng.randint(1, 1 << 22) for _ in range(LANES)]
+        bi = rand_q16(rng, LANES, (1 << 31) - 1 if big else 4 * ONE)
+        cases.append(Case(OP_DEQ, n, 0, 0, 500, {}, deq(gy[:n], sc[:n], bi[:n], 20), shift=20,
+                          gy=gy, epi=sc + bi, name=f"deq from GEMV epilogue n={n}{' saturating' if big else ''}"))
     # quantise straight into the GEMV activation buffer
     a = rand_q16(rng, 70, 3 * ONE)
     g = [rng.randint(1 << 12, 1 << 15) for _ in range(70)]
@@ -268,22 +282,25 @@ def make_cases(seed=1):
 def write_vectors(outdir, cases):
     """cases.hex: 16 words per case. mem.hex: (addr, data) pairs. exp.hex: expected words."""
     os.makedirs(outdir, exist_ok=True)
-    memw, expw, gyw, tabw, recs = [], [], [], [], []
+    memw, expw, gyw, tabw, epiw, recs = [], [], [], [], [], []
     for c in cases:
         flags = (c.shift & 63) | (c.a_gemv << 6) | (c.b_scalar << 7) | (c.q_to_x << 8) | (c.hd_log2 << 12)
         rec = [c.op, c.n, c.src_a, c.src_b, c.dst, flags, c.scal & 0xFFFFFFFF, c.scal2 & 0xFFFFFFFF,
                len(memw) // 2, len(c.mem), len(expw), len(c.expect),
-               len(gyw) if c.gy else 0xFFFFFFFF, len(tabw) if c.tab else 0xFFFFFFFF, 0, 0]
+               len(gyw) if c.gy else 0xFFFFFFFF, len(tabw) if c.tab else 0xFFFFFFFF,
+               len(epiw) if c.epi else 0xFFFFFFFF, 0]
         recs += rec
         for addr in sorted(c.mem):
             memw += [addr, c.mem[addr]]
         expw += [v & 0xFFFFFFFF for v in c.expect]
         if c.gy:
             gyw += [v & 0xFFFFFFFF for v in c.gy]
+        if c.epi:
+            epiw += [v & 0xFFFFFFFF for v in c.epi]
         if c.tab:
             tabw += [((s & 0xFFFF) << 16) | (co & 0xFFFF) for co, s in c.tab]
     for name, words in (("cases", recs), ("mem", memw), ("exp", expw), ("gy", gyw or [0]),
-                        ("tab", tabw or [0])):
+                        ("tab", tabw or [0]), ("epi", epiw or [0])):
         with open(os.path.join(outdir, name + ".hex"), "w") as f:
             f.write("\n".join(f"{w & 0xFFFFFFFF:08x}" for w in words) + "\n")
     with open(os.path.join(outdir, "names.txt"), "w") as f:

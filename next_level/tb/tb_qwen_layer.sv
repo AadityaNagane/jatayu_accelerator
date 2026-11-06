@@ -145,9 +145,9 @@ module tb_qwen_layer;
     end
   end
 
-  logic [31:0] prog [0:262143];
+  logic [31:0] prog [0:524287];
   string phases [32];
-  string line;
+  string line, dir;
   int fd, nph, errors = 0, checks = 0, issued = 0, kind, pc;
   longint t_ph, t0, b_ph; int i_ph;
   cvxif_result_t r;
@@ -158,9 +158,10 @@ module tb_qwen_layer;
   initial begin
     void'($value$plusargs("LAT=%d", LAT));
     void'($value$plusargs("GAP=%d", GAP));
-    for (int i = 0; i < 262144; i++) prog[i] = 32'hFFFFFFFF;
-    $readmemh("build/qwen_layer/prog.hex", prog);
-    fd = $fopen("build/qwen_layer/phases.txt", "r");
+    for (int i = 0; i < 524288; i++) prog[i] = 32'hFFFFFFFF;
+    if (!$value$plusargs("PROG=%s", dir)) dir = "build/qwen_layer";
+    $readmemh({dir, "/prog.hex"}, prog);
+    fd = $fopen({dir, "/phases.txt"}, "r");
     nph = 0;
     while (!$feof(fd) && nph < 32) if ($fgets(line, fd)) begin phases[nph] = line; nph++; end
     $fclose(fd);
@@ -176,6 +177,8 @@ module tb_qwen_layer;
           $display("  %-28s %8d cycles %6d instr %8d weight beats", phases[prog[pc+4]-1].substr(0, phases[prog[pc+4]-1].len()-2),
                    now - t_ph, issued - i_ph, beats - b_ph);
         t_ph = now; i_ph = issued; b_ph = beats;
+      end else if (kind == 5) begin
+        for (int b = 0; b < 4; b++) overlay[longint'(prog[pc+4]) + b] = prog[pc+1][8*b +: 8];
       end else begin
         issue_one({ctrl[9:3], 5'd0, 5'd0, ctrl[2:0], 5'd10, 7'b1111011}, prog[pc+1], prog[pc+2]);
         wait_result(r);
