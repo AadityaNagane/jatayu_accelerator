@@ -2,6 +2,10 @@
 # Worst register-to-register logic delay per block, sky130 hd, typical corner, no wires.
 # For ranking paths only: add about 0.5 ns for clock-to-Q and setup, and expect routing
 # to cost more. Blocks made of identical lanes are synthesised small.
+# ADDER=ks maps adders to Kogge-Stone (Yosys +/choices/kogge-stone.v). The default
+# Yosys map is ripple carry, which no production flow would use for wide adders:
+# a registered 64-bit add estimates 5.7 ns ripple, 2.5 ns Kogge-Stone.
+# MULT=booth uses Yosys Booth multipliers instead of the default array multiplier.
 set -u
 cd "$(dirname "$0")"
 LIB=$(ls ~/.ciel/ciel/sky130/versions/*/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib | head -1)
@@ -12,7 +16,11 @@ run() { # name top "chparams" files...
   local reads=""; for f in "$@"; do reads="$reads read_verilog -sv $f;"; done
   local abc="$OUT/$name.abc"
   printf 'strash\ndch\nmap -B 0.9\ntopo\nstime -p\nbuffer -p\nupsize\ndnsize\nstime -p\n' > "$abc"
-  timeout ${TMO:-600} yosys -p "$reads hierarchy -top $top $chp; synth -flatten -top $top; dfflibmap -liberty $LIB; abc -liberty $LIB -script $abc -showtmp; stat -liberty $LIB" > "$OUT/$name.log" 2>&1
+  local syn="synth -flatten -top $top"
+  local bo=""; [ "${MULT:-}" = booth ] && bo="-booth"
+  syn="synth -flatten $bo -top $top"
+  [ "${ADDER:-}" = ks ] && syn="synth -flatten $bo -top $top -run :fine; techmap -map +/techmap.v -map +/choices/kogge-stone.v; synth $bo -top $top -run fine:"
+  timeout ${TMO:-600} yosys -p "$reads hierarchy -top $top $chp; $syn; dfflibmap -liberty $LIB; abc -liberty $LIB -script $abc -showtmp; stat -liberty $LIB" > "$OUT/$name.log" 2>&1
   local d a
   d=$(grep -oE 'Delay = +[0-9.]+ ps' "$OUT/$name.log" | tail -1 | grep -oE '[0-9.]+')
   a=$(grep -E 'Chip area' "$OUT/$name.log" | tail -1 | grep -oE '[0-9.]+' | tail -1)

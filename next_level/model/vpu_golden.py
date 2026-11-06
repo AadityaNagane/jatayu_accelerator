@@ -241,6 +241,12 @@ def make_cases(seed=1):
         mem = {}; put(mem, 0, a)
         cases.append(Case(OP_QUANT, n, 0, 0, 4096, mem, pack8(quant8(a, [sc] * n, 20)), shift=20,
                           scal=sc, b_scalar=True, name=f"quant8 n={n}"))
+    # full-range products with small shifts: exercises the clamp before rounding
+    for sh in (0, 1, 15):
+        a = rand_q16(rng, 64, (1 << 31) - 1); b = rand_q16(rng, 64, (1 << 31) - 1)
+        a[:4] = [-(1 << 31), -(1 << 31), (1 << 31) - 1, 3]; b[:4] = [-(1 << 31), 1, (1 << 31) - 1, 5]
+        mem = {}; put(mem, 0, a); put(mem, 2048, b)
+        cases.append(Case(OP_MUL, 64, 0, 2048, 4096, mem, vmul(a, b, sh), shift=sh, name=f"mul saturating shift={sh}"))
     # all-zero rmsnorm input and a single-hot softmax
     mem = {}; put(mem, 0, [0] * 64); put(mem, 2048, [ONE] * 64)
     cases.append(Case(OP_RMS, 64, 0, 2048, 4096, mem, rmsnorm([0] * 64, [ONE] * 64, (1 << 32) // 64, 1),

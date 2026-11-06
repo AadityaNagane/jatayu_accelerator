@@ -149,6 +149,19 @@ module vpu #(
     else                           sat32 = x[31:0];
   endfunction
 
+  // Clamp before the rounding increment so it stays narrow. Exact: anything outside
+  // the clamp range saturates either way, and RMS squares (< 2^47) are never clamped.
+  function automatic logic signed [48:0] clamp49(input logic signed [67:0] x);
+    if (x > 68'sd140737488355327)       clamp49 = 49'sh0ffffffffffff;
+    else if (x < -68'sd140737488355328) clamp49 = 49'sh1000000000000;
+    else                                clamp49 = x[48:0];
+  endfunction
+  function automatic logic signed [33:0] clamp34(input logic signed [64:0] x);
+    if (x > 65'sd8589934591)       clamp34 = 34'sh1ffffffff;
+    else if (x < -65'sd8589934592) clamp34 = 34'sh200000000;
+    else                           clamp34 = x[33:0];
+  endfunction
+
   // carried operands: a (silu), b (rmsnorm gamma), c (deq bias)
   logic signed [31:0] ca [2:8], cb [2:8], cc [2:8];
 
@@ -228,11 +241,11 @@ module vpu #(
   end
 
   // stage 4: shift, keep the rounding bit
-  logic signed [67:0] sh5;
+  logic signed [48:0] sh5;
   logic        rb5;
   logic [16:0] sp5;
   always_ff @(posedge clk_i) begin
-    sh5  <= px4 >>> shx4;
+    sh5  <= clamp49(px4 >>> shx4);
     rb5  <= (shx4 != 0) && px4[shx4 - 6'd1];
     shx5 <= shx4;
     sp5  <= l0_4 + 17'(sm4 >> 12);
@@ -240,24 +253,26 @@ module vpu #(
   end
 
   // stage 5: round
-  logic signed [67:0] rx6;
+  logic signed [49:0] rx6;
   logic [16:0] sg6, sg7;
   always_ff @(posedge clk_i) begin
-    rx6 <= sh5 + 68'(rb5);
+    rx6 <= 50'(sh5) + 50'(rb5);
     sg6 <= sneg5 ? (17'd65536 - (sbig5 ? 17'd65536 : sp5)) : (sbig5 ? 17'd65536 : sp5);
   end
 
-  // stage 6: saturate
-  logic signed [31:0] sx7;
+  // stage 6: saturate, and select the Y unit's multiply operands (registered, so the
+  // stage-7 multiplier starts from flip-flops)
+  logic signed [31:0] sx7, ya7;
+  logic signed [32:0] yb7;
   always_ff @(posedge clk_i) begin
-    sx7 <= sat32(rx6);
+    sx7 <= sat32(68'(rx6));
     sg7 <= sg6;
+    ya7 <= (op_q == OP_SILU) ? ca[6] : sat32(68'(rx6));
+    yb7 <= (op_q == OP_SILU) ? 33'($signed({1'b0, sg6})) : 33'(cb[6]);
   end
 
   // ------------------------------------------------------------ Y unit
   // stage 7: half-width products (silu: a*sigmoid, rmsnorm: n*gamma); exp table lookup
-  logic signed [32:0] yb7;
-  logic signed [31:0] ya7;
   logic signed [49:0] yl8;
   logic signed [48:0] yh8;
   logic signed [32:0] yp8;     // pass-through value (or deq sum)
@@ -265,10 +280,6 @@ module vpu #(
   logic signed [15:0] ip8, ip9, ip10;
   logic [17:0] e0_8, de_8, e0_9;
   logic [7:0]  efr8;
-  always_comb begin
-    ya7 = (op_q == OP_SILU) ? ca[7] : sx7;
-    yb7 = (op_q == OP_SILU) ? 33'($signed({1'b0, sg7})) : 33'(cb[7]);
-  end
   always_ff @(posedge clk_i) begin
     yl8   <= ya7 * $signed({1'b0, yb7[15:0]});
     yh8   <= ya7 * $signed(yb7[32:16]);
@@ -291,18 +302,18 @@ module vpu #(
   end
 
   // stage 9: shift by 16 for the products, keep the rounding bit
-  logic signed [64:0] ysh10;
+  logic signed [33:0] ysh10;
   logic        yrb10;
   logic [17:0] t10;
   always_ff @(posedge clk_i) begin
-    ysh10 <= ymul9 ? (py9 >>> 16) : py9;
+    ysh10 <= clamp34(ymul9 ? (py9 >>> 16) : py9);
     yrb10 <= ymul9 && py9[15];
     t10   <= e0_9 + 18'(em9 >> 8);
     ip10  <= ip9;
   end
 
   // stage 10: round; exp term shift
-  logic signed [64:0] ry11;
+  logic signed [34:0] ry11;
   logic [25:0] es11;
   logic        erb11;
   logic [5:0]  esh;
@@ -312,7 +323,7 @@ module vpu #(
     tw  = {t10, 8'b0};
   end
   always_ff @(posedge clk_i) begin
-    ry11  <= ysh10 + 65'(yrb10);
+    ry11  <= 35'(ysh10) + 35'(yrb10);
     es11  <= (esh >= 6'd26) ? 26'd0 : (tw >> esh);
     erb11 <= (esh != 0) && (esh <= 6'd26) && tw[esh - 6'd1];
   end
@@ -322,7 +333,7 @@ module vpu #(
   logic [7:0]  q12;
   always_ff @(posedge clk_i) begin
     res12 <= is_sm2 ? 32'(es11) + 32'(erb11) : sat32(68'(ry11));
-    q12   <= (ry11 > 65'sd127) ? 8'h7f : (ry11 < -65'sd128) ? 8'h80 : ry11[7:0];
+    q12   <= (ry11 > 35'sd127) ? 8'h7f : (ry11 < -35'sd128) ? 8'h80 : ry11[7:0];
   end
 
   // stage 12: write
