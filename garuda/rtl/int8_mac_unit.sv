@@ -148,7 +148,8 @@ module int8_mac_unit
       ATT_DOT_RUN_CLIP,
       // Phase-1 grouped opcodes are handled in coprocessor control path.
       MATMUL_CTRL,
-      NORM_ACT: begin
+      NORM_ACT,
+      VEC: begin
         result_comb = '0;
         valid_comb  = 1'b0;  // Not handled by this unit
         we_comb     = 1'b0;
@@ -196,7 +197,7 @@ module int8_mac_unit
   // Check that opcode is valid (ATT_DOT_* handled by microkernel engine in coprocessor)
   property p_valid_opcode;
     @(posedge clk_i) disable iff (!rst_ni)
-    (opcode_i inside {MAC8, MAC8_ACC, MUL8, CLIP8, SIMD_DOT, ATT_DOT_SETUP, ATT_DOT_RUN, ATT_DOT_RUN_SCALE, ATT_DOT_RUN_CLIP, MATMUL_CTRL, NORM_ACT, ILLEGAL});
+    (opcode_i inside {MAC8, MAC8_ACC, MUL8, CLIP8, SIMD_DOT, ATT_DOT_SETUP, ATT_DOT_RUN, ATT_DOT_RUN_SCALE, ATT_DOT_RUN_CLIP, MATMUL_CTRL, NORM_ACT, VEC, ILLEGAL});
   endproperty
   assert property (p_valid_opcode) else $error("Invalid opcode received");
   
