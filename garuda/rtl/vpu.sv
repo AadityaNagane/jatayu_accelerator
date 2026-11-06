@@ -1,6 +1,8 @@
 // JATAYU vector unit: the Qwen2.5 decode operators that are not matrix-vector products.
 //
 // Ops (V_RUN rs1[3:0]):  0 add  1 mul  2 silu  3 rmsnorm  4 softmax  5 rope  6 quant8
+//                        7 deq: d = sat(sat(rnd(y*scale, shift)) + bias), y from the GEMV
+//                          result, scale and bias from the GEMV epilogue (per lane)
 // Every op streams one element per cycle through a 7-stage pipeline with a 2-read,
 // 1-write scratchpad. rmsnorm takes 2 passes and softmax 3; between passes a short
 // sequencer computes the scalar (1/rms or 1/sum) with serial arithmetic.
@@ -40,6 +42,7 @@ module vpu
     output logic [31:0]             resp_data_o,
     output logic                    resp_we_o,
     input  logic [LANES*32-1:0]     gv_y_i,
+    input  logic [2*LANES*32-1:0]   gv_epi_i = '0,  // LANES scales, then LANES biases
     output logic                    x_we_o,
     output logic [XW-1:0]           x_addr_o,
     output logic [31:0]             x_data_o
@@ -47,7 +50,7 @@ module vpu
   localparam int AW = $clog2(DEPTH);
   localparam logic signed [33:0] ONE = 34'sd65536;
   localparam logic [3:0] OP_ADD = 0, OP_MUL = 1, OP_SILU = 2, OP_RMS = 3, OP_SM = 4,
-                         OP_ROPE = 5, OP_QUANT = 6;
+                         OP_ROPE = 5, OP_QUANT = 6, OP_DEQ = 7;
 
   // ------------------------------------------------------------ configuration
   logic [15:0] len_q, src_a_q, src_b_q, dst_q;
@@ -122,16 +125,20 @@ module vpu
   end
 
   // side operands that arrive with the RAM data in stage 1
-  logic [31:0] gy_q, tb_q;
+  logic [31:0] gy_q, tb_q, es_q, ec_q;
   always_ff @(posedge clk_i) begin
     gy_q <= gv_y_i[i_q[$clog2(LANES)-1:0]*32 +: 32];
+    es_q <= gv_epi_i[i_q[$clog2(LANES)-1:0]*32 +: 32];
+    ec_q <= gv_epi_i[(LANES + 32'(i_q[$clog2(LANES)-1:0]))*32 +: 32];
     tb_q <= tab_q[i_q[$clog2(TAB_N)-1:0] & (half[$clog2(TAB_N)-1:0] - 1'b1)];
   end
 
   // ------------------------------------------------------------ stage 1: operand select
   logic signed [31:0] a1, b1;
-  assign a1 = a_gemv_q ? $signed(gy_q) : $signed(ra_q);
-  assign b1 = b_scalar_q ? $signed(scal_q) : $signed(rb_q);
+  assign a1 = (a_gemv_q || op_q == OP_DEQ) ? $signed(gy_q) : $signed(ra_q);
+  assign b1 = (op_q == OP_DEQ) ? $signed(es_q) : b_scalar_q ? $signed(scal_q) : $signed(rb_q);
+  logic signed [31:0] c2, c3, c4, c5;   // deq bias, carried to stage 5
+  always_ff @(posedge clk_i) begin c2 <= ec_q; c3 <= c2; c4 <= c3; c5 <= c4; end
   wire lo1 = (ix[1] & half) == 0;
 
   logic signed [33:0] xa2, xb2;
@@ -155,7 +162,7 @@ module vpu
     sidx2 <= 9'(ax >> 12); sfr2 <= ax[11:0];
     unique case (op_q)
       OP_ADD:   begin xb2 <= 34'sd1; x2a2 <= b1; x2b2 <= 17'sd1; end
-      OP_MUL, OP_QUANT: begin xb2 <= 34'(b1); shx2 <= shift_q; end
+      OP_MUL, OP_QUANT, OP_DEQ: begin xb2 <= 34'(b1); shx2 <= shift_q; end
       OP_RMS:   if (pass_q == 0) begin xb2 <= 34'(a1); shx2 <= 6'd16; end
                 else begin xb2 <= $signed({17'b0, r_q}); shx2 <= sh_rms_q; end
       OP_SM:    if (pass_q == 1) begin
@@ -223,6 +230,7 @@ module vpu
     unique case (op_q)
       OP_SILU: begin py6 <= 65'(a5 * $signed({1'b0, sg5})); shy6 <= 6'd16; end
       OP_RMS:  begin py6 <= 65'(sx5 * b5);                  shy6 <= 6'd16; end
+      OP_DEQ:  begin py6 <= 65'(sx5) + 65'(c5);             shy6 <= 6'd0;  end
       default: begin py6 <= 65'(sx5);                       shy6 <= 6'd0;  end
     endcase
     ip6  <= 16'(sx5 >>> 16);
@@ -289,8 +297,8 @@ module vpu
 
   logic cfg_bad;
   always_comb begin
-    cfg_bad = (len_q == 0) || (cmd_rs1_i[3:0] > OP_QUANT)
-           || (a_gemv_q && (len_q > LANES))
+    cfg_bad = (len_q == 0) || (cmd_rs1_i[3:0] > OP_DEQ)
+           || ((a_gemv_q || cmd_rs1_i[3:0] == OP_DEQ) && (32'(len_q) > LANES))
            || ((cmd_rs1_i[3:0] == OP_ROPE) && ((hd_log2_q == 0) || (half > TAB_N)
                || ((len_q & ((16'd1 << hd_log2_q) - 1)) != 0)));
   end

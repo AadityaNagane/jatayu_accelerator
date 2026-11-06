@@ -153,7 +153,10 @@ module int8_mac_coprocessor
   logic mm_result_we_q, mm_result_we_d;
   logic [SA_ROW_SIZE*SA_AW-1:0] sa_result_row_q, sa_result_row_d;
   logic gv_x_we, gv_start, gv_done, gv_error;
-  logic [GV_LANES*SA_AW-1:0] gv_y;
+  logic [GV_LANES*SA_AW-1:0] gv_y, gv_y_hold;
+  logic [2*GV_LANES*32-1:0]  gv_epi_hold;
+  logic       gv_commit, gv_can_start, gv_result_ready, gv_keep_q, gv_keep_d;
+  logic [1:0] gv_outstanding;
   logic [SA_ROW_SIZE*SA_COL_SIZE*SA_AW-1:0] sa_tile;  // all C[r][c], index = r*COL_SIZE + c
   logic [SA_COL_SIZE*SA_DW-1:0] mm_activation_col;
   logic [4:0] mm_resp_rd_q, mm_resp_rd_d;
@@ -446,7 +449,7 @@ module int8_mac_coprocessor
     .cmd_valid_i(issue_accept && opcode == VEC), .cmd_ready_o(vpu_cmd_ready),
     .cmd_sub_i(issue_funct3), .cmd_rs1_i(registers[0]), .cmd_rs2_i(registers[1]),
     .resp_valid_o(vpu_resp_valid), .resp_data_o(vpu_resp_data), .resp_we_o(vpu_resp_we),
-    .gv_y_i(gv_y), .x_we_o(vpu_x_we), .x_addr_o(vpu_x_addr), .x_data_o(vpu_x_data));
+    .gv_y_i(gv_y_hold), .gv_epi_i(gv_epi_hold), .x_we_o(vpu_x_we), .x_addr_o(vpu_x_addr), .x_data_o(vpu_x_data));
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
@@ -470,10 +473,17 @@ module int8_mac_coprocessor
     .start_i(gv_start),
     .base_addr_i(GV_ADDR_W'(registers[0])),
     .k_len_i(registers[1][15:0]),
+    .epi_rows_i(registers[1][19:16]),
+    .commit_i(gv_commit),
+    .can_start_o(gv_can_start),
+    .outstanding_o(gv_outstanding),
+    .result_ready_o(gv_result_ready),
     .busy_o(),
     .done_o(gv_done),
     .error_o(gv_error),
     .y_o(gv_y),
+    .y_hold_o(gv_y_hold),
+    .epi_hold_o(gv_epi_hold),
     .axi_arvalid_o(gv_axi_arvalid_o),
     .axi_arready_i(gv_axi_arready_i),
     .axi_araddr_o(gv_axi_araddr_o),
@@ -727,6 +737,8 @@ module int8_mac_coprocessor
     sa_clear_accumulators = 1'b0;
     gv_x_we = 1'b0;
     gv_start = 1'b0;
+    gv_commit = 1'b0;
+    gv_keep_d = gv_keep_q;
 
     // Keep latest systolic result row for MM_DRAIN reads.
     if (sa_result_valid) begin
@@ -790,8 +802,15 @@ module int8_mac_coprocessor
             end
 
             MM_GV_RUN: begin
-              // The response waits for the run. Status: 0 ok, 1 DMA error, 2 K too large.
-              if (registers[1] > GV_X_DEPTH) begin
+              // rs1 = weight address, rs2 = {async[31], wait_only[30], epilogue rows[19:16], K[15:0]}.
+              // A run queues the job, then returns once every older job is committed to the
+              // hold registers: async keeps the new job running in the background, sync
+              // (async = 0) also waits for the new job. wait_only queues nothing.
+              // Status: 0 ok, 1 DMA error or refused job, 2 K too large.
+              gv_keep_d = registers[1][31] && !registers[1][30];
+              if (registers[1][30]) begin
+                mm_state_d = MM_GV_WAIT;
+              end else if (registers[1][15:0] > GV_X_DEPTH) begin
                 mm_result_data_d = 32'd2;
                 mm_result_we_d = 1'b1;
                 mm_state_d = MM_RESP;
@@ -803,7 +822,7 @@ module int8_mac_coprocessor
 
             MM_GV_READ: begin
               mm_result_data_d = (registers[0] < GV_LANES)
-                  ? gv_y[registers[0][$clog2(GV_LANES)-1:0]*SA_AW +: SA_AW]
+                  ? gv_y_hold[registers[0][$clog2(GV_LANES)-1:0]*SA_AW +: SA_AW]
                   : 32'h0000_0000;
               mm_result_we_d = 1'b1;
               mm_state_d = MM_RESP;
@@ -819,7 +838,9 @@ module int8_mac_coprocessor
       end
 
       MM_GV_WAIT: begin
-        if (gv_done) begin
+        if (gv_outstanding > 2'(gv_keep_q)) begin
+          gv_commit = gv_result_ready;
+        end else begin
           mm_result_data_d = 32'(gv_error);
           mm_result_we_d = 1'b1;
           mm_state_d = MM_RESP;
@@ -882,7 +903,9 @@ module int8_mac_coprocessor
       mm_resp_id_q <= '0;
       mm_resp_rd_q <= '0;
       sa_result_row_q <= '0;
+      gv_keep_q <= 1'b0;
     end else begin
+      gv_keep_q <= gv_keep_d;
       mm_state_q <= mm_state_d;
       mm_stream_idx_q <= mm_stream_idx_d;
       mm_stream_payload_q <= mm_stream_payload_d;

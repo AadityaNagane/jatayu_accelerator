@@ -20,6 +20,7 @@ module weight_stream_dma #(
     input  logic [ADDR_W-1:0]       base_addr_i,    // aligned to AXI_DW
     input  logic [KW-1:0]           k_len_i,        // rows
     output logic                    busy_o,
+    output logic                    ready_o,        // can take a start, also while running
     output logic                    done_o,         // 1-cycle pulse
     output logic                    error_o,        // sticky: bad RRESP or unaligned base
     // AXI4 read
@@ -52,7 +53,10 @@ module weight_stream_dma #(
 
   logic                run_q;
   logic [ADDR_W-1:0]   addr_q;
-  logic [31:0]         ar_left_q;     // AXI words not yet requested
+  logic [31:0]         ar_left_q;     // AXI words not yet requested (current job)
+  logic                nxt_valid_q;   // one job queued behind the current one
+  logic [ADDR_W-1:0]   nxt_addr_q;
+  logic [31:0]         nxt_words_q;
   logic [KW-1:0]       rows_left_q;   // rows not yet taken by the consumer
   logic [CNT_W-1:0]    fifo_cnt_q, inflight_q;
   logic [$clog2(MAX_OUT+1)-1:0] out_cnt_q;
@@ -68,6 +72,7 @@ module weight_stream_dma #(
   assign axi_arsize_o  = 3'(BYTE_BITS);
   assign axi_arburst_o = 2'b01;
   assign busy_o        = run_q;
+  assign ready_o       = !nxt_valid_q;
   assign out_valid_o   = row_valid_q;
   assign out_row_o     = row_q;
 
@@ -91,6 +96,7 @@ module weight_stream_dma #(
     if (!rst_ni) begin
       run_q <= 1'b0; done_o <= 1'b0; error_o <= 1'b0;
       addr_q <= '0; ar_left_q <= '0; rows_left_q <= '0;
+      nxt_valid_q <= 1'b0; nxt_addr_q <= '0; nxt_words_q <= '0;
       fifo_cnt_q <= '0; inflight_q <= '0; out_cnt_q <= '0;
       wr_q <= '0; rd_q <= '0; wcnt_q <= '0; row_q <= '0; row_valid_q <= 1'b0;
       axi_arvalid_o <= 1'b0; axi_araddr_o <= '0; axi_arlen_o <= '0;
@@ -98,7 +104,9 @@ module weight_stream_dma #(
     end else begin
       done_o <= 1'b0;
 
-      if (!run_q && start_i) begin
+      // A start while running is queued: its bursts follow the current job's and
+      // its rows follow in the FIFO, so the consumer sees one continuous stream.
+      if (start_i && !run_q) begin
         wr_q <= '0; rd_q <= '0; wcnt_q <= '0; row_valid_q <= 1'b0;
         fifo_cnt_q <= '0; inflight_q <= '0; out_cnt_q <= '0;
         perf_busy_cycles_o <= '0; perf_starved_cycles_o <= '0;
@@ -114,6 +122,18 @@ module weight_stream_dma #(
           ar_left_q   <= 32'(k_len_i) * 32'(WORDS);
           rows_left_q <= k_len_i;
         end
+      end else if (start_i && run_q && !nxt_valid_q) begin
+        if (BYTE_BITS != 0 && base_addr_i[BYTE_BITS-1:0] != '0) error_o <= 1'b1;
+        else if (k_len_i != '0) begin
+          nxt_valid_q <= 1'b1;
+          nxt_addr_q  <= base_addr_i;
+          nxt_words_q <= 32'(k_len_i) * 32'(WORDS);
+        end
+      end
+      if (run_q && nxt_valid_q && ar_left_q == 0) begin
+        addr_q      <= nxt_addr_q;
+        ar_left_q   <= nxt_words_q;
+        nxt_valid_q <= 1'b0;
       end
 
       if (run_q) begin
@@ -147,12 +167,13 @@ module weight_stream_dma #(
           wcnt_q <= last_word ? '0 : wcnt_q + 1'b1;
           if (last_word) row_valid_q <= 1'b1;
         end
-        if (row_taken) begin
-          rows_left_q <= rows_left_q - 1'b1;
-          if (rows_left_q == KW'(1)) begin
-            run_q  <= 1'b0;
-            done_o <= 1'b1;
-          end
+        rows_left_q <= rows_left_q - KW'(row_taken)
+                       + ((start_i && !nxt_valid_q && (k_len_i != '0)
+                           && (BYTE_BITS == 0 || base_addr_i[BYTE_BITS-1:0] == '0)) ? k_len_i : '0);
+        if (row_taken && rows_left_q == KW'(1) && !(start_i && !nxt_valid_q && k_len_i != '0)
+            && !nxt_valid_q) begin
+          run_q  <= 1'b0;
+          done_o <= 1'b1;
         end
       end
     end

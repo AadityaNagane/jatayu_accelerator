@@ -11,12 +11,13 @@ module tb_vpu;
   logic [31:0] cmd_rs1, cmd_rs2, resp_data, x_data;
   logic [10:0] x_addr;
   logic [LANES*32-1:0] gy;
+  logic [2*LANES*32-1:0] epi;
 
   vpu #(.DEPTH(8192), .LANES(LANES)) dut (
     .clk_i(clk), .rst_ni(rst_n), .cmd_valid_i(cmd_valid), .cmd_ready_o(cmd_ready),
     .cmd_sub_i(cmd_sub), .cmd_rs1_i(cmd_rs1), .cmd_rs2_i(cmd_rs2),
     .resp_valid_o(resp_valid), .resp_data_o(resp_data), .resp_we_o(resp_we),
-    .gv_y_i(gy), .x_we_o(x_we), .x_addr_o(x_addr), .x_data_o(x_data));
+    .gv_y_i(gy), .gv_epi_i(epi), .x_we_o(x_we), .x_addr_o(x_addr), .x_data_o(x_data));
 
   logic [31:0] xbuf [2048];
   always @(posedge clk) if (x_we) xbuf[x_addr] <= x_data;
@@ -26,6 +27,7 @@ module tb_vpu;
   logic [31:0] expv  [0:65535];
   logic [31:0] gyv   [0:4095];
   logic [31:0] tabv  [0:4095];
+  logic [31:0] epiv  [0:4095];
 
   // one command; returns the response word
   task automatic cmd(input logic [2:0] sub, input logic [31:0] r1, input logic [31:0] r2,
@@ -45,7 +47,7 @@ module tb_vpu;
   string names [64];
   string line;
   int fd;
-  int op_cycles [7], op_elems [7];
+  int op_cycles [8], op_elems [8];
 
   initial begin
     $readmemh("build/vpu_vec/cases.hex", cases);
@@ -53,15 +55,16 @@ module tb_vpu;
     $readmemh("build/vpu_vec/exp.hex", expv);
     $readmemh("build/vpu_vec/gy.hex", gyv);
     $readmemh("build/vpu_vec/tab.hex", tabv);
+    $readmemh("build/vpu_vec/epi.hex", epiv);
     fd = $fopen("build/vpu_vec/names.txt", "r");
     ncase = 0;
     while (!$feof(fd) && ncase < 64) begin
       if ($fgets(line, fd)) begin names[ncase] = line; ncase++; end
     end
     $fclose(fd);
-    cmd_valid = 0; cmd_sub = 0; cmd_rs1 = 0; cmd_rs2 = 0; gy = '0;
+    cmd_valid = 0; cmd_sub = 0; cmd_rs1 = 0; cmd_rs2 = 0; gy = '0; epi = '0;
     errors = 0; total_words = 0;
-    for (int k = 0; k < 7; k++) begin op_cycles[k] = 0; op_elems[k] = 0; end
+    for (int k = 0; k < 8; k++) begin op_cycles[k] = 0; op_elems[k] = 0; end
     repeat (3) @(posedge clk); rst_n = 1;
 
     for (int c = 0; c < ncase; c++) begin
@@ -71,6 +74,8 @@ module tb_vpu;
         cmd(3'd3, memv[2*(cases[b+8]+j)+1], memv[2*(cases[b+8]+j)], r);
       if (cases[b+12] != 32'hFFFFFFFF)
         for (int l = 0; l < LANES; l++) gy[l*32 +: 32] = gyv[cases[b+12] + l];
+      if (cases[b+14] != 32'hFFFFFFFF)
+        for (int l = 0; l < 2*LANES; l++) epi[l*32 +: 32] = epiv[cases[b+14] + l];
       if (cases[b+13] != 32'hFFFFFFFF)
         for (int t = 0; t < 32; t++) cmd(3'd5, tabv[cases[b+13] + t], t, r);
       cmd(3'd0, {cases[b+3][15:0], cases[b+2][15:0]}, {cases[b+4][15:0], cases[b+1][15:0]}, r);
