@@ -152,24 +152,69 @@ The cost is latency per run, not throughput. A tile takes K + ROWS + COLS cycles
 
 The DMA finishes before the last GEMV add now, so `gemv_stream_top` takes done from the engine. Not measured: the full coprocessor, wire delay, and the top-level x buffer path.
 
+## 5f. Vector unit for the Qwen operators (2026-11-06)
+
+`garuda/rtl/vpu.sv` runs everything in a Qwen2.5 decode step that is not a matrix-vector product: RMSNorm, SiLU, the SwiGLU multiply, RoPE, softmax, residual add, INT8 quantisation, and `deq` (per-channel dequantisation plus bias of a GEMV result). It streams one element per cycle through a 12-stage pipeline with a 2-read, 1-write scratchpad of 32-bit words, by convention Q15.16. RMSNorm takes two passes and softmax three. Between passes a small sequencer computes 1/rms (shift-add multiply, then a 385-entry rsqrt table with interpolation) or 1/sum (57-cycle restoring divider). Source a can be the GEMV result and quant8 can write straight into the GEMV activation buffer, so data does not pass through the CPU.
+
+`model/vpu_golden.py` is the bit-exact reference. It also generates the tables and the test vectors. `tb_vpu` replays 36 cases (7,305 words, including saturation, all-zero RMSNorm, one-hot softmax, 14-head RoPE at Qwen's base 1e6) and every word matches on Verilator and Icarus. Measured cost: about 1.05 cycles per element for the single-pass ops, 2.24 for RMSNorm, 3.48 for softmax.
+
+Float error of the operators (`vpu_golden.py --error`): SiLU 1.8e-4 absolute, RMSNorm 4.9e-4 on outputs up to about 10, softmax 1.0e-5 (below one Q.16 LSB), RoPE 4.3e-4. The first softmax version kept exp terms in Q.16 and was off by 2.7e-3 at 1024 positions, because flooring each small term biased the sum low. The exp terms now carry 8 guard bits.
+
+Mutation checks: dropping table interpolation, swapping the RoPE sign, changing the RMS square shift, dropping element 0 from the softmax sum, and dropping either rounding bit all fail the test. Two changes are not caught, and both are below output resolution: log2(e) off by one LSB, and the rounding bit of exp terms smaller than 2^-9.
+
+## 5g. A full Qwen2.5-0.5B layer over CVXIF
+
+`model/qwen_layer_prog.py` turns one decoder layer at the real dimensions (d=896, 14 query and 2 KV heads, head 64, FFN 4864, decode at position 100 or 500) into a CVXIF instruction program, with bit-exact expected values. `tb_qwen_layer` plays the program against an AXI memory model with 100 cycles of latency. The KV cache lives in that memory, K stored transposed in blocks of 64 positions so the GEMV lanes are positions. The new token's k and v are read back from the hardware and stored into the cache by the testbench, as the CPU would, so attention uses the hardware's own values. Weights and the earlier KV entries are hash bytes, not Qwen weights.
+
+Every run matches the golden model, at both contexts and both memory speeds. Five RTL mutations across the vector unit, the job queue and the commit logic each fail the layer test.
+
+Against a float layer with the same quantised weights, the relative error of the layer update ranges from 3% to 18% over five seeds, and the cosine stays above 0.99. Most of that is INT8 activation quantisation with a per-tensor scale and a few large residual channels. This only shows the datapath is sane. Accuracy on real weights is still unmeasured.
+
+## 5h. Overlapping GEMV jobs
+
+The first schedule (v1) waited for every GEMV chunk and wrote 64 scales per chunk with `V_WR`. At 64 bytes per cycle the bus was busy only 67% of the time.
+
+Three changes, all measured in `model/layer_results.md`:
+
+1. The DMA accepts a second job while running, and `gemv_stream_top` keeps two job descriptors, so the next chunk's bursts follow the current one with no gap.
+2. Results move into hold registers on commit. `MM_GV_RUN` with rs2[31] set returns as soon as the older job is committed, so the vector unit works on chunk j while chunk j+1 streams. rs2[30] only waits.
+3. Each weight chunk can carry epilogue rows (128 scales, then 128 biases) that the stream top captures, and the fused `deq` op applies them. This removed about 13,000 `V_WR` instructions per layer.
+
+Context 101, INT8, with the final RTL: 355,276 to 276,558 cycles at 64 B/cycle (bus busy 66% to 87%), and 994,806 to 924,054 cycles at about 17 GB/s (bus busy 88% to 96%). Instructions per layer went from 19,158 to 5,312.
+
+## 5i. INT4 projections on the same lanes
+
+INT4 halves the weight bytes, but the 512-bit bus carries 128 INT4 weights per beat while the KV cache needs 64-lane INT8 rows. `gemv_engine` with PS=1 gives each pair of lanes two signed 5x8 multipliers. A job runs as 128 INT4 lanes, or as 64 INT8 lanes where an INT8 weight is its signed high nibble times 16 plus its unsigned low nibble. The mode is set per job (rs2[21]), INT8 by default, so older programs are unchanged. `tb_gemv_engine -DPS` checks both modes at random on both simulators.
+
+Measured, context 101: the layer with INT4 projections takes 158,616 cycles at 64 B/cycle and 484,770 at about 17 GB/s, against 276,558 and 924,054 for INT8 (final RTL). Only per-channel INT4 scales exist. Group-wise INT4 is not implemented, and per-channel INT4 is known to cost accuracy on real LLMs.
+
+Modelled per token at 1 GHz (24 measured layers plus an unsimulated LM head streamed at the bus rate): about 33 tok/s with INT8 and 64 tok/s with INT4 at 17 GB/s, context 101. The INT8 figure agrees with the analytical model's 34.2. 1 GHz is a reference clock and has not been reached.
+
+## 5j. Timing of the new blocks
+
+From `synth/timing_sky130.sh`, same flow as 5e. The precision-scalable lane pair first came in at 3.14 ns because the mode select and nibble combine fed the accumulator add in one cycle. With the addend registered, an 8-lane PS engine estimates 2.84 ns, level with the plain INT8 lane (2.87 ns), for 8% more area.
+
+The vector unit's first version estimated 8.57 ns, set by a 68-bit add and variable shift in one stage. The 12-stage version uses rnd(x, s) = (x >>> s) + x[s-1] to split rounding into a shift stage and an increment stage, splits every multiply into half-width partial products, uses delta tables so interpolation needs no subtract, and spreads the rsqrt sequencer over more cycles. That took it to 7.2 ns. The remaining long paths were adders, and Yosys maps adders as ripple carry by default: a registered 64-bit add estimates 5.7 ns ripple and 2.5 ns Kogge-Stone. `timing_sky130.sh` now takes `ADDER=ks` (and `MULT=booth`). With Kogge-Stone adders the other blocks estimate 2.1 to 2.6 ns. The vector unit went from 4.63 ns (an opcode mux in front of the Y multiplier, now registered a stage earlier) to 5.20 ns (a 65-bit rounding increment), then 4.18 ns after clamping values to 49 and 34 bits before the increment. The clamp is exact because anything outside the range saturates anyway, and three saturating multiply cases check it. Booth multipliers gave 4.41 ns, no better. Next: split the 49-bit increment and the 32x17 and 34x18 multiplies over two stages each.
+
+These runs use a 64-word scratchpad and 4 lanes. The real scratchpad (16K words) needs an SRAM macro, and the 128-way GEMV result mux at issue is not represented.
+
 ## 6. Where this goes next
-
-![Architecture](docs/diagrams/03_jatayu_next_level_architecture.svg)
-
-![Roadmap](docs/diagrams/05_roadmap.svg)
 
 In priority order:
 
-1. Wire `gemv_engine` and `systolic_array_os` into `int8_mac_coprocessor.sv` behind the existing MATMUL_CTRL opcode group, then replace `garuda/rtl/systolic_array.sv`. The CVXIF UVM tests should then run against the new datapath.
-2. Build a weight-stream DMA around `dma_engine_advanced.sv` that issues AXI bursts and double-buffers, so the GEMV lanes never wait.
-3. Add an attention engine: QK^T over every cached position, an online (running-max) softmax with an exp LUT, then PV. Add native grouped-query attention, so each of the 2 KV heads is read once for its 7 query heads.
-4. Replace GELU/LayerNorm with what Qwen actually uses: RMSNorm, RoPE and the SiLU-gated FFN.
-5. Run one Qwen layer end to end on CVA6 + JATAYU in Verilator against a numpy golden model, then measure tok/s on the Zynq board.
-6. Harden a reduced configuration with LibreLane on sky130 to get real area, fmax and power to replace the "7 nm example" numbers.
+1. Grouped-query attention reuse. Each KV head is streamed once per query head, 7 times in all. Holding the 7 query vectors and streaming K and V once would cut attention traffic by 7x, which matters past a few thousand positions.
+2. Group-wise INT4 scales (accumulate per group of 128, scale, then add), so INT4 can be accuracy-tested.
+3. Real Qwen2.5-0.5B weights through the same program generator, and accuracy against the PyTorch model.
+4. Connect CVA6 and run the layer program from C, to measure real issue overhead. The testbench issues instructions back to back.
+5. SRAM macros for the scratchpad and DMA FIFO, then a full-coprocessor timing run and a reduced LibreLane hardening on sky130.
 
-The README has been corrected. The SemiconTantra deck still has the old claims. The measured numbers in this report are the ones that will hold up to review.
+The SemiconTantra deck still has the old claims.
 
 ## 7. Files added
+
+Added on 2026-11-06: `garuda/rtl/vpu.sv`, `garuda/rtl/vpu_lut_pkg.sv` (generated), `model/vpu_golden.py`, `model/qwen_layer_prog.py`, `model/layer_measure.py`, `model/layer_results.{md,json}`, `tb/tb_vpu.sv`, `tb/tb_qwen_layer.sv`. Changed: `gemv_engine.sv` (PS mode), `weight_stream_dma.sv` (job queue), `gemv_stream_top.sv` (descriptor queue, epilogue, hold registers), `int8_mac_coprocessor.sv` (VEC group, async GEMV), `int8_mac_instr_pkg.sv`.
+
+Original list from 2026-10-24:
 
 ```
 next_level/
