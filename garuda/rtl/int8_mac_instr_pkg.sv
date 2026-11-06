@@ -22,7 +22,8 @@ package int8_mac_instr_pkg;
 
     // Grouped Phase-1 opcodes (sub-op selected by funct3)
     MATMUL_CTRL       = 4'b1100,
-    NORM_ACT          = 4'b1101
+    NORM_ACT          = 4'b1101,
+    VEC               = 4'b1110   // vector unit (vpu.sv), sub-op in funct3
   } opcode_t;
 
   typedef enum logic [2:0] {
@@ -40,6 +41,17 @@ package int8_mac_instr_pkg;
     NA_GELU8  = 3'b000,
     NA_LNORM8 = 3'b001
   } norm_subop_t;
+
+  typedef enum logic [2:0] {
+    V_CFG0 = 3'b000,  // rs1 = {src_b, src_a}, rs2 = {dst, len}
+    V_CFG1 = 3'b001,  // rs1 = scalar, rs2 = flags
+    V_CFG2 = 3'b010,  // rs1 = second scalar
+    V_WR   = 3'b011,  // rs1 = data, rs2 = scratchpad address
+    V_RD   = 3'b100,  // rs1 = address; rd = word
+    V_TAB  = 3'b101,  // rs1 = {sin, cos}, rs2 = RoPE table index
+    V_RUN  = 3'b110,  // rs1 = op; rd = status
+    V_PERF = 3'b111   // rd = cycles of the last V_RUN
+  } vec_subop_t;
 
   typedef struct packed {
     logic       accept;
@@ -66,7 +78,7 @@ package int8_mac_instr_pkg;
   } copro_compressed_resp_t;
 
 `ifndef GARUDA_SIMPLE_PKG
-  parameter int unsigned NbInstr = 21;  // 7 existing + 4 attention + 7 grouped Phase-1 + 3 GEMV entries
+  parameter int unsigned NbInstr = 29;  // 7 existing + 4 attention + 7 grouped Phase-1 + 3 GEMV + 8 VEC entries
   
   // Instruction encodings using custom-3 opcode (0x7B)
   parameter copro_issue_resp_t CoproInstr[NbInstr] = '{
@@ -295,7 +307,71 @@ package int8_mac_instr_pkg;
           mask:  32'b1111111_00000_00000_111_00000_1111111,
           resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b001},
           opcode: NORM_ACT
-      }
+      },
+
+        // VEC: V_CFG0
+        '{
+          instr: 32'b0001101_00000_00000_000_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b011},
+          opcode: VEC
+        },
+
+        // VEC: V_CFG1
+        '{
+          instr: 32'b0001101_00000_00000_001_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b011},
+          opcode: VEC
+        },
+
+        // VEC: V_CFG2
+        '{
+          instr: 32'b0001101_00000_00000_010_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b001},
+          opcode: VEC
+        },
+
+        // VEC: V_WR
+        '{
+          instr: 32'b0001101_00000_00000_011_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b011},
+          opcode: VEC
+        },
+
+        // VEC: V_RD
+        '{
+          instr: 32'b0001101_00000_00000_100_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b001},
+          opcode: VEC
+        },
+
+        // VEC: V_TAB
+        '{
+          instr: 32'b0001101_00000_00000_101_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b0, register_read: 3'b011},
+          opcode: VEC
+        },
+
+        // VEC: V_RUN
+        '{
+          instr: 32'b0001101_00000_00000_110_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b001},
+          opcode: VEC
+        },
+
+        // VEC: V_PERF
+        '{
+          instr: 32'b0001101_00000_00000_111_00000_1111011,
+          mask:  32'b1111111_00000_00000_111_00000_1111111,
+          resp: '{accept: 1'b1, writeback: 1'b1, register_read: 3'b000},
+          opcode: VEC
+        }
   };
 
   // Stub for compressed interface (not implemented)
@@ -324,6 +400,7 @@ package int8_mac_instr_pkg;
       ATT_DOT_RUN_CLIP:  return "ATT_DOT_RUN_CLIP";
       MATMUL_CTRL:       return "MATMUL_CTRL";
       NORM_ACT:          return "NORM_ACT";
+      VEC:               return "VEC";
       ILLEGAL:       return "ILLEGAL";
       default:       return "UNKNOWN";
     endcase

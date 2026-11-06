@@ -34,12 +34,12 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint -DWBITS_V=4 -DA
 iverilog -g2012 -o build/gs.vvp $STREAM && vvp -n build/gs.vvp > build/gemv_stream_iv.log 2>&1; check "weight DMA + GEMV, INT8 (Icarus)" build/gemv_stream_iv.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_matmul_drain64 -Mdir build/drain64 \
   $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
-  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
+  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/vpu_lut_pkg.sv $G/vpu.sv $G/gelu8_rom.sv \
   $G/int8_mac_coprocessor.sv tb/tb_matmul_drain64.sv > /dev/null 2>&1 \
   && ./build/drain64/Vtb_matmul_drain64 > build/drain64.log 2>&1; check "MM_DRAIN reads all 64 results" build/drain64.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_gemv_cvxif -Mdir build/gv \
   $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
-  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
+  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/vpu_lut_pkg.sv $G/vpu.sv $G/gelu8_rom.sv \
   $G/int8_mac_coprocessor.sv tb/tb_gemv_cvxif.sv > /dev/null 2>&1 \
   && ./build/gv/Vtb_gemv_cvxif > build/gemv_cvxif.log 2>&1; check "GEMV over CVXIF and AXI" build/gemv_cvxif.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_attention_scale -Mdir build/as $G/attention_microkernel_engine.sv tb/tb_attention_scale.sv > /dev/null 2>&1 \
@@ -47,7 +47,7 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb
 for tb in tb_matmul_ctrl_fsm tb_matmul_gelu_sandwich; do
   verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module $tb -Mdir build/integ/$tb \
     $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
-    ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/gelu8_rom.sv \
+    ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/vpu_lut_pkg.sv $G/vpu.sv $G/gelu8_rom.sv \
     $G/int8_mac_coprocessor.sv ../garuda/tb/$tb.sv > /dev/null 2>&1 \
     && (cd .. && ./next_level/build/integ/$tb/V$tb > next_level/build/integ_$tb.log 2>&1)
   if grep -q '\[PASS\]' build/integ_$tb.log && ! grep -q '\[FAIL\]' build/integ_$tb.log; then
@@ -58,6 +58,12 @@ python3 model/vpu_golden.py --vectors build/vpu_vec > /dev/null
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_vpu -Mdir build/vpu $VPU > /dev/null 2>&1 \
   && ./build/vpu/Vtb_vpu > build/vpu.log 2>&1; check "vector unit, bit-exact vs golden (Verilator)" build/vpu.log
 iverilog -g2012 -o build/vpu.vvp $VPU 2>/dev/null && vvp -n build/vpu.vvp > build/vpu_iv.log 2>&1; check "vector unit, bit-exact vs golden (Icarus)" build/vpu_iv.log
+python3 model/qwen_layer_prog.py --out build/qwen_layer > build/qwen_layer_gen.log
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb_qwen_layer -Mdir build/ql \
+  $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
+  $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/vpu_lut_pkg.sv $G/vpu.sv $G/gelu8_rom.sv \
+  $G/int8_mac_coprocessor.sv tb/tb_qwen_layer.sv > /dev/null 2>&1 \
+  && ./build/ql/Vtb_qwen_layer > build/qwen_layer.log 2>&1; check "Qwen2.5-0.5B decoder layer over CVXIF, bit-exact" build/qwen_layer.log
 iverilog -g2012 -o build/old.vvp legacy/systolic_array_legacy.sv tb/tb_old_array_cycles.sv 2>/dev/null \
   && vvp -n build/old.vvp | grep OLD_ARRAY
 python3 model/perf_model.py --md model/perf_results.md --json model/perf_results.json > /dev/null && echo "perf model -> model/perf_results.md"

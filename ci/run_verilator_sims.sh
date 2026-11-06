@@ -105,6 +105,8 @@ if [[ "$SIM_MODE" == "smoke" ]]; then
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -141,6 +143,8 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -156,6 +160,8 @@ elif [[ "$SIM_MODE" == "premerge" ]]; then
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -191,6 +197,8 @@ else
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_attention_microkernel_cvxif.sv"
@@ -207,6 +215,8 @@ else
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_ctrl_fsm.sv"
@@ -223,6 +233,8 @@ else
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_norm_act_ctrl.sv"
@@ -239,6 +251,8 @@ else
     "garuda/rtl/weight_stream_dma.sv" \
     "garuda/rtl/gemv_engine.sv" \
     "garuda/rtl/gemv_stream_top.sv" \
+    "garuda/rtl/vpu_lut_pkg.sv" \
+    "garuda/rtl/vpu.sv" \
     "garuda/rtl/gelu8_rom.sv" \
     "garuda/rtl/int8_mac_coprocessor.sv" \
     "garuda/tb/tb_matmul_gelu_sandwich.sv"

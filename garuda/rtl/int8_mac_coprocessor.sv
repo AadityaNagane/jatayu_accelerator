@@ -11,6 +11,7 @@ module int8_mac_coprocessor
     parameter  int unsigned GV_AXI_DW           = 512,
     parameter  int unsigned GV_ADDR_W           = 40,
     parameter  int unsigned GV_X_DEPTH          = 8192,  // largest K
+    parameter  int unsigned VPU_DEPTH           = 16384, // vector scratchpad words
     parameter  type         readregflags_t      = logic,
     parameter  type         writeregflags_t     = logic,
     parameter  type         id_t                = logic,
@@ -109,6 +110,7 @@ module int8_mac_coprocessor
   logic microkernel_busy;
   logic matmul_busy;
   logic na_busy;
+  logic vpu_busy;
   logic accel_busy;
   logic issue_accept;
   logic [2:0] issue_funct3;
@@ -329,7 +331,7 @@ module int8_mac_coprocessor
   assign microkernel_busy = (mk_state_q == MK_EXECUTING) || mk_resp_pending_q;
   assign matmul_busy = (mm_state_q != MM_IDLE);
   assign na_busy = (na_state_q != NA_IDLE);
-  assign accel_busy = microkernel_busy || matmul_busy || na_busy;
+  assign accel_busy = microkernel_busy || matmul_busy || na_busy || vpu_busy;
   assign issue_ready = issue_ready_dec && !accel_busy;
 
   always_comb begin
@@ -428,6 +430,32 @@ module int8_mac_coprocessor
         .tile_o(sa_tile)
       );
 
+  // Vector unit: RMSNorm, SiLU, softmax, RoPE, add, mul, quantise (VEC opcode group).
+  // It reads the GEMV accumulators directly and can write the GEMV activation buffer.
+  localparam int unsigned GV_XW = $clog2(GV_X_DEPTH) - 2;
+  logic              vpu_cmd_ready, vpu_resp_valid, vpu_resp_we, vpu_x_we;
+  logic [31:0]       vpu_resp_data, vpu_x_data;
+  logic [GV_XW-1:0]  vpu_x_addr;
+  logic [4:0]        vpu_rd_q;
+  hartid_t           vpu_hartid_q;
+  id_t               vpu_id_q;
+  assign vpu_busy = !vpu_cmd_ready;
+
+  vpu #(.DEPTH(VPU_DEPTH), .LANES(GV_LANES), .XW(GV_XW)) i_vpu (
+    .clk_i(clk_i), .rst_ni(rst_ni),
+    .cmd_valid_i(issue_accept && opcode == VEC), .cmd_ready_o(vpu_cmd_ready),
+    .cmd_sub_i(issue_funct3), .cmd_rs1_i(registers[0]), .cmd_rs2_i(registers[1]),
+    .resp_valid_o(vpu_resp_valid), .resp_data_o(vpu_resp_data), .resp_we_o(vpu_resp_we),
+    .gv_y_i(gv_y), .x_we_o(vpu_x_we), .x_addr_o(vpu_x_addr), .x_data_o(vpu_x_data));
+
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      vpu_rd_q <= '0; vpu_hartid_q <= '0; vpu_id_q <= '0;
+    end else if (issue_accept && opcode == VEC) begin
+      vpu_rd_q <= issue_rd; vpu_hartid_q <= issue_hartid; vpu_id_q <= issue_id;
+    end
+  end
+
   // Weight-streaming GEMV for batch-1 decode.
   gemv_stream_top #(
     .LANES(GV_LANES), .WBITS(GV_WBITS), .AW(SA_AW), .AXI_DW(GV_AXI_DW),
@@ -436,9 +464,9 @@ module int8_mac_coprocessor
     .clk_i(clk_i),
     .rst_ni(rst_ni),
     .hold_i(1'b0),
-    .x_we_i(gv_x_we),
-    .x_addr_i(registers[1][$clog2(GV_X_DEPTH)-3:0]),
-    .x_data_i(registers[0]),
+    .x_we_i(gv_x_we || vpu_x_we),
+    .x_addr_i(vpu_x_we ? vpu_x_addr : registers[1][$clog2(GV_X_DEPTH)-3:0]),
+    .x_data_i(vpu_x_we ? vpu_x_data : registers[0]),
     .start_i(gv_start),
     .base_addr_i(GV_ADDR_W'(registers[0])),
     .k_len_i(registers[1][15:0]),
@@ -962,6 +990,13 @@ module int8_mac_coprocessor
       cvxif_resp_o.result.data = mm_result_data_q;
       cvxif_resp_o.result.rd = mm_resp_rd_q;
       cvxif_resp_o.result.we = mm_result_we_q;
+    end else if (vpu_resp_valid) begin
+      cvxif_resp_o.result_valid = 1'b1;
+      cvxif_resp_o.result.hartid = vpu_hartid_q;
+      cvxif_resp_o.result.id = vpu_id_q;
+      cvxif_resp_o.result.data = vpu_resp_data;
+      cvxif_resp_o.result.rd = vpu_rd_q;
+      cvxif_resp_o.result.we = vpu_resp_we;
     end else if (na_result_valid_q) begin
       cvxif_resp_o.result_valid = 1'b1;
       cvxif_resp_o.result.hartid = na_resp_hartid_q;
