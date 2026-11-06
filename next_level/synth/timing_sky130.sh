@@ -21,6 +21,7 @@ run() { # name top "chparams" files...
 run pe_os          systolic_pe_os "" $R/systolic_pe_os.sv
 run gemv_int8_x4   gemv_engine "-chparam LANES 4 -chparam WBITS 8" $R/gemv_engine.sv
 run gemv_int4_x4   gemv_engine "-chparam LANES 4 -chparam WBITS 4" $R/gemv_engine.sv
+run gemv_ps_x8     gemv_engine "-chparam LANES 8 -chparam WBITS 4 -chparam PS 1" $R/gemv_engine.sv
 run dma_small      weight_stream_dma "-chparam LANES 4 -chparam WBITS 8 -chparam AXI_DW 32 -chparam FIFO_DEPTH 16 -chparam MAX_BURST 4 -chparam MAX_OUT 2" $R/weight_stream_dma.sv
 run attention      attention_microkernel_engine "" $R/attention_microkernel_engine.sv
 run int8_mac_unit  int8_mac_unit "" $R/int8_mac_instr_pkg.sv $R/int8_mac_unit.sv

@@ -40,17 +40,20 @@ module gemv_engine #(
   logic signed [AW-1:0] acc_q [LANES];
   logic          valid_q;   // a product is waiting in prod_q
   logic          int4_q;
+  logic          valid2_q;  // PS only: an addend is waiting in add_q
 
-  assign busy_o     = run_q || valid_q;
+  assign busy_o     = run_q || valid_q || (PS && valid2_q);
   assign in_ready_o = run_q;
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
       run_q <= 1'b0; k_len_q <= '0; k_cnt_q <= '0; done_o <= 1'b0; valid_q <= 1'b0;
-      perf_busy_cycles_o <= '0; int4_q <= 1'b1;
+      perf_busy_cycles_o <= '0; int4_q <= 1'b1; valid2_q <= 1'b0;
     end else begin
-      done_o  <= valid_q && !run_q;   // y_o is final once the last product is added
-      valid_q <= run_q && in_valid_i;
+      // y_o is final once the last product (PS: the last addend) is added
+      done_o   <= PS ? (valid2_q && !valid_q && !run_q) : (valid_q && !run_q);
+      valid_q  <= run_q && in_valid_i;
+      valid2_q <= valid_q;
       if (run_q) perf_busy_cycles_o <= perf_busy_cycles_o + 1;
       if (!run_q && start_i) begin
         run_q <= 1'b1; k_len_q <= k_len_i; k_cnt_q <= '0; perf_busy_cycles_o <= '0;
@@ -94,7 +97,8 @@ module gemv_engine #(
         end
       end
       for (n = 0; n < LANES; n++) begin : g_lane
-        logic signed [AW-1:0] add;
+        logic signed [AW-1:0] add, add_q;
+        always_ff @(posedge clk_i) if (valid_q) add_q <= add;
         if (n < PAIRS) begin : g_lo
           assign add = int4_q ? ((n % 2 == 0) ? AW'(pa_q[n/2]) : AW'(pb_q[n/2]))
                               : (AW'(pb_q[n]) <<< 4) + AW'(pa_q[n]);
@@ -104,7 +108,7 @@ module gemv_engine #(
         always_ff @(posedge clk_i or negedge rst_ni) begin
           if (!rst_ni)                     acc_q[n] <= '0;
           else if (!run_q && start_i)      acc_q[n] <= '0;
-          else if (valid_q)                acc_q[n] <= acc_q[n] + add;
+          else if (valid2_q)               acc_q[n] <= acc_q[n] + add_q;
         end
         assign y_o[n*AW +: AW] = acc_q[n];
       end
