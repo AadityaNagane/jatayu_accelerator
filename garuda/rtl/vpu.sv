@@ -23,9 +23,7 @@
 //   5 TAB   rs1 = {sin, cos} Q1.14 rs2 = index (RoPE table)
 //   6 RUN   rs1 = op               rd  = 0 ok, 1 bad configuration
 //   7 PERF  rd = cycles taken by the last RUN
-module vpu
-  import vpu_lut_pkg::*;
-#(
+module vpu #(
     parameter int DEPTH   = 16384,  // scratchpad words
     parameter int LANES   = 64,     // GEMV accumulators visible as source a
     parameter int TAB_N   = 64,     // RoPE table entries (head dim up to 2*TAB_N)
@@ -152,7 +150,7 @@ module vpu
   logic [32:0]        ax;
   always_comb begin
     zd = 33'(a1) - 33'(max_q);
-    ax = a1[31] ? 33'(-34'(a1)) : 33'(a1);
+    ax = a1[31] ? 33'(-(34'(a1))) : 33'(a1);
   end
 
   always_ff @(posedge clk_i) begin
@@ -170,7 +168,7 @@ module vpu
                   xb2 <= 34'sd94548; shx2 <= 6'd16;
                 end else begin xb2 <= $signed({1'b0, inv_q}); shx2 <= 6'd40; end
       OP_ROPE:  begin xb2 <= 34'($signed(tb_q[15:0])); x2a2 <= b1;
-                  x2b2 <= lo1 ? -17'($signed(tb_q[31:16])) : 17'($signed(tb_q[31:16]));
+                  x2b2 <= lo1 ? -(17'($signed(tb_q[31:16]))) : 17'($signed(tb_q[31:16]));
                   shx2 <= 6'd14; end
       default:  ;
     endcase
@@ -186,14 +184,14 @@ module vpu
   always_ff @(posedge clk_i) begin
     px3  <= 68'(xa2 * xb2) + 68'(x2a2 * x2b2);
     shx3 <= shx2; a3 <= a2; b3 <= b2;
-    l0_3 <= sig_lut(sidx2);
-    dl_3 <= sig_lut(sidx2 + 9'd1) - sig_lut(sidx2);
+    l0_3 <= vpu_lut_pkg::sig_lut(sidx2);
+    dl_3 <= vpu_lut_pkg::sig_lut(sidx2 + 9'd1) - vpu_lut_pkg::sig_lut(sidx2);
     sfr3 <= sfr2; sneg3 <= sneg2; sbig3 <= sbig2;
   end
 
   // ------------------------------------------------------------ stage 3: round
   function automatic logic signed [67:0] rnd68(input logic signed [67:0] x, input logic [5:0] s);
-    return (s == 0) ? x : ((x + (68'sd1 <<< (s - 1))) >>> s);
+    rnd68 = (s == 0) ? x : ((x + (68'sd1 <<< (s - 1))) >>> s);
   endfunction
   logic signed [67:0] rx4;
   logic signed [31:0] a4, b4;
@@ -208,9 +206,9 @@ module vpu
 
   // ------------------------------------------------------------ stage 4: saturate
   function automatic logic signed [31:0] sat32(input logic signed [67:0] x);
-    if (x > 68'sd2147483647)       return 32'sh7fffffff;
-    else if (x < -68'sd2147483648) return 32'sh80000000;
-    else                           return x[31:0];
+    if (x > 68'sd2147483647)       sat32 = 32'sh7fffffff;
+    else if (x < -68'sd2147483648) sat32 = 32'sh80000000;
+    else                           sat32 = x[31:0];
   endfunction
   logic signed [31:0] sx5, a5, b5;
   logic [16:0] sg5;
@@ -234,8 +232,8 @@ module vpu
       default: begin py6 <= 65'(sx5);                       shy6 <= 6'd0;  end
     endcase
     ip6  <= 16'(sx5 >>> 16);
-    e0_6 <= exp2_lut({1'b0, sx5[15:8]});
-    de_6 <= exp2_lut({1'b0, sx5[15:8]} + 9'd1) - exp2_lut({1'b0, sx5[15:8]});
+    e0_6 <= vpu_lut_pkg::exp2_lut({1'b0, sx5[15:8]});
+    de_6 <= vpu_lut_pkg::exp2_lut({1'b0, sx5[15:8]} + 9'd1) - vpu_lut_pkg::exp2_lut({1'b0, sx5[15:8]});
     efr6 <= sx5[7:0];
   end
 
@@ -290,8 +288,8 @@ module vpu
   wire [63:0] m_sum = 64'(mul_q >> 32) + 64'(scal2_q);
   logic signed [39:0] r0_s, dr_s, f_s;
   always_comb begin
-    r0_s = 40'(rsq_lut(rsq_i_q));
-    dr_s = 40'(rsq_lut(rsq_i_q + 9'd1)) - r0_s;
+    r0_s = 40'(vpu_lut_pkg::rsq_lut(rsq_i_q));
+    dr_s = 40'(vpu_lut_pkg::rsq_lut(rsq_i_q + 9'd1)) - r0_s;
     f_s  = 40'(rsq_f_q);
   end
 

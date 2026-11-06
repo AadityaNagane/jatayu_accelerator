@@ -22,6 +22,11 @@ for v in INT8 INT4; do
     ../garuda/rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
     && ./build/vg_$v/Vtb_gemv_engine > build/verilator_gemv_$v.log; check "gemv_engine $v (Verilator)" build/verilator_gemv_$v.log
 done
+verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -DPS --top-module tb_gemv_engine -Mdir build/vg_PS \
+  ../garuda/rtl/gemv_engine.sv tb/tb_gemv_engine.sv > /dev/null 2>&1 \
+  && ./build/vg_PS/Vtb_gemv_engine > build/verilator_gemv_PS.log; check "gemv_engine precision-scalable INT4/INT8 (Verilator)" build/verilator_gemv_PS.log
+iverilog -g2012 -DPS -o build/gemv_PS.vvp ../garuda/rtl/gemv_engine.sv tb/tb_gemv_engine.sv \
+  && vvp -n build/gemv_PS.vvp > build/iverilog_gemv_PS.log; check "gemv_engine precision-scalable INT4/INT8 (Icarus)" build/iverilog_gemv_PS.log
 verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH --top-module tb_systolic_array_compat -Mdir build/vc \
   ../garuda/rtl/systolic_pe_os.sv ../garuda/rtl/systolic_array_os.sv ../garuda/rtl/systolic_array.sv tb/tb_systolic_array_compat.sv > /dev/null 2>&1 \
   && ./build/vc/Vtb_systolic_array_compat > build/verilator_compat.log; check "systolic_array compat adapter (Verilator)" build/verilator_compat.log
@@ -63,7 +68,9 @@ verilator --binary -j 8 --timing -Wno-fatal -Wno-WIDTH -Wno-lint --top-module tb
   $G/int8_mac_instr_pkg.sv $G/int8_mac_decoder.sv $G/int8_mac_unit.sv $G/attention_microkernel_engine.sv \
   $G/systolic_pe_os.sv $G/systolic_array_os.sv $G/systolic_array.sv $G/weight_stream_dma.sv $G/gemv_engine.sv $G/gemv_stream_top.sv $G/vpu_lut_pkg.sv $G/vpu.sv $G/gelu8_rom.sv \
   $G/int8_mac_coprocessor.sv tb/tb_qwen_layer.sv > /dev/null 2>&1 \
-  && ./build/ql/Vtb_qwen_layer > build/qwen_layer.log 2>&1; check "Qwen2.5-0.5B decoder layer over CVXIF, bit-exact" build/qwen_layer.log
+  && ./build/ql/Vtb_qwen_layer > build/qwen_layer.log 2>&1; check "Qwen2.5-0.5B decoder layer, INT8, bit-exact" build/qwen_layer.log
+python3 model/qwen_layer_prog.py --wbits 4 --out build/qwen_layer_w4 > build/qwen_layer_w4_gen.log
+./build/ql/Vtb_qwen_layer +PROG=build/qwen_layer_w4 > build/qwen_layer_w4.log 2>&1; check "Qwen2.5-0.5B decoder layer, INT4 weights, bit-exact" build/qwen_layer_w4.log
 iverilog -g2012 -o build/old.vvp legacy/systolic_array_legacy.sv tb/tb_old_array_cycles.sv 2>/dev/null \
   && vvp -n build/old.vvp | grep OLD_ARRAY
 python3 model/perf_model.py --md model/perf_results.md --json model/perf_results.json > /dev/null && echo "perf model -> model/perf_results.md"
