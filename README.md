@@ -1,5 +1,7 @@
 # JATAYU
 
+[![ci-next-level](https://github.com/AadityaNagane/jatayu_accelerator/actions/workflows/ci-next-level.yml/badge.svg)](https://github.com/AadityaNagane/jatayu_accelerator/actions/workflows/ci-next-level.yml)
+
 JATAYU is a research prototype of an INT8 and INT4 accelerator for LLM inference, attached to a RISC-V CVA6 core through the CVXIF coprocessor interface. It extends [Garuda](https://github.com/certainly-param/garuda-accelerator). The target model is Qwen2.5-0.5B.
 
 It has only been run in simulation. It has not run on an FPGA or in silicon, and it has not run a real model. One full Qwen2.5-0.5B decoder layer, at the real dimensions but with random weights, runs through CVXIF in simulation and matches a bit-exact golden model.
@@ -91,7 +93,7 @@ Modelled from the measured layer instead (24 layers plus an LM head streamed at 
 You need Verilator 5, Icarus Verilog 12 or newer, and Python 3. Yosys is optional.
 
 ```bash
-cd next_level && ./run_all.sh          # 22 suites, expected: 22 passed, 0 failed
+cd next_level && ./run_all.sh          # 22 suites, expected: 22 passed, 0 failed (also run in CI)
 cd ..
 bash ci/run_verilator_sims.sh          # 8 testbenches
 bash ci/run_iverilog_sims.sh           # 4 testbenches
