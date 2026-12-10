@@ -57,3 +57,10 @@ Thumbs.db
 mdfiles/
 GITHUB_LAUNCH_CHECKLIST.md
 data_quantized/*.bin
+
+# Local tooling (knowledge graph, assistant config, synthesis scratch)
+graphify-out/
+next_level/graph/
+.claude/
+CLAUDE.md
+next_level/synth/build_timing*/
