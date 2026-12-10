@@ -12,12 +12,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install simulators
+      - name: Install OSS CAD Suite (current Verilator and Icarus)
+        uses: YosysHQ/setup-oss-cad-suite@v3
+
+      - name: Tool versions and Python deps
         run: |
-          sudo apt-get update
-          sudo apt-get install -y iverilog verilator python3-numpy
+          python3 -m pip install --quiet numpy || python3 -m pip install --quiet --break-system-packages numpy
           verilator --version
           iverilog -V | head -n 1
+          python3 -c "import numpy; print('numpy', numpy.__version__)"
 
       - name: Run next_level regression (systolic array, GEMV, DMA, vector unit, Qwen layer)
         run: bash next_level/run_all.sh | tee next_level_regression.log
