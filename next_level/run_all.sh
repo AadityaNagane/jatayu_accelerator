@@ -2,7 +2,7 @@
 # Runs every next_level check: both new blocks on Icarus and Verilator, the old-array
 # cycle measurement, and the performance model. Synthesis is separate (synth/).
 set -u
-cd "$(dirname "$0")"; mkdir -p build
+cd "$(dirname "$0")"; mkdir -p build/integ
 pass=0; fail=0
 check() { if grep -q PASS "$2" && ! grep -q "\[FAIL\]" "$2"; then echo "PASS  $1"; pass=$((pass+1)); else echo "FAIL  $1 ($2)"; fail=$((fail+1)); fi; }
 
