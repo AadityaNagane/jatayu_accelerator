@@ -334,7 +334,6 @@ module int8_mac_coprocessor
       .rd_o             (issue_rd)
   );
 
-  assign microkernel_busy = (mk_state_q == MK_EXECUTING) || mk_resp_pending_q;
   assign matmul_busy = (mm_state_q != MM_IDLE);
   assign na_busy = (na_state_q != NA_IDLE);
   assign accel_busy = microkernel_busy || matmul_busy || na_busy || vpu_busy;
@@ -522,6 +521,8 @@ module int8_mac_coprocessor
   } mk_state_t;
   
   mk_state_t mk_state_q, mk_state_d;
+  // Declared here, not with the other busy flags: mk_state_q must exist before use (IEEE 1800 6.5).
+  assign microkernel_busy = (mk_state_q == MK_EXECUTING) || mk_resp_pending_q;
   logic signed [15:0] mk_latched_scale_q, mk_latched_scale_d;
   logic [3:0] mk_latched_shift_q, mk_latched_shift_d;
   logic mk_latched_en_scale_q, mk_latched_en_scale_d;
